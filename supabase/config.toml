@@ -1,0 +1,4 @@
+project_id = "sugarplum-by-sonali"
+
+[functions.create-order]
+verify_jwt = false

@@ -1,0 +1,305 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
+};
+
+interface IncomingItem {
+  productId: string;
+  variantLabel: string;
+  quantity: number;
+  flavor?: string;
+  message?: string;
+}
+
+interface IncomingOrder {
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  deliveryAddress?: string;
+  deliveryType: "delivery" | "pickup";
+  scheduledDate?: string;
+  scheduledTime?: string;
+  cakeMessage?: string;
+  customization?: Record<string, unknown>;
+  couponCode?: string;
+  paymentMethod: string;
+  items: IncomingItem[];
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 200, headers: corsHeaders });
+  }
+
+  try {
+    const body: IncomingOrder = await req.json();
+
+    const name = String(body.customerName ?? "").trim();
+    const email = String(body.customerEmail ?? "").trim();
+    const phone = String(body.customerPhone ?? "").trim();
+    if (!name || !email || !phone) {
+      return new Response(JSON.stringify({ error: "Name, email and phone are required." }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      return new Response(JSON.stringify({ error: "Please enter a valid email address." }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (body.deliveryType !== "delivery" && body.deliveryType !== "pickup") {
+      return new Response(JSON.stringify({ error: "Invalid delivery type." }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (!Array.isArray(body.items) || body.items.length === 0) {
+      return new Response(JSON.stringify({ error: "Your cart is empty." }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    for (const item of body.items) {
+      if (!item.productId || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 100) {
+        return new Response(JSON.stringify({ error: "Invalid cart item." }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+    );
+
+    // Business settings
+    const { data: settingsRow } = await supabase
+      .from("site_settings")
+      .select("value")
+      .eq("key", "business")
+      .maybeSingle();
+    const settings = settingsRow?.value ?? {};
+    if (settings.ordersSuspended === true) {
+      return new Response(JSON.stringify({ error: "Online ordering is temporarily paused. Please try again later." }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (body.deliveryType === "delivery" && settings.deliveryEnabled === false) {
+      return new Response(JSON.stringify({ error: "Delivery is currently unavailable. Please choose pickup." }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (body.deliveryType === "pickup" && settings.pickupEnabled === false) {
+      return new Response(JSON.stringify({ error: "Pickup is currently unavailable. Please choose delivery." }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Validate each item against the live catalogue: availability + server-side price
+    let subtotal = 0;
+    const lineItems: {
+      productId: string;
+      productName: string;
+      variantLabel: string;
+      unitPrice: number;
+      quantity: number;
+      lineTotal: number;
+      flavor?: string;
+      message?: string;
+    }[] = [];
+
+    for (const item of body.items) {
+      const { data: product, error: prodErr } = await supabase
+        .from("products")
+        .select("id, name, base_price, discounted_price, is_active, is_archived, is_sold_out")
+        .eq("id", item.productId)
+        .maybeSingle();
+      if (prodErr || !product) {
+        return new Response(JSON.stringify({ error: "One of the products in your cart is no longer available." }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (product.is_archived || !product.is_active) {
+        return new Response(JSON.stringify({ error: `${product.name} is no longer available.` }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (product.is_sold_out) {
+        return new Response(JSON.stringify({ error: `${product.name} is sold out.` }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      let unitPrice = product.discounted_price ?? product.base_price;
+      let variantLabel = item.variantLabel ?? "";
+      if (variantLabel) {
+        const { data: variant } = await supabase
+          .from("product_variants")
+          .select("label, multiplier, price_override")
+          .eq("product_id", product.id)
+          .eq("label", variantLabel)
+          .maybeSingle();
+        if (variant) {
+          unitPrice = variant.price_override ?? Math.round((product.discounted_price ?? product.base_price) * Number(variant.multiplier));
+        } else {
+          variantLabel = "";
+        }
+      }
+
+      const lineTotal = unitPrice * item.quantity;
+      subtotal += lineTotal;
+      lineItems.push({
+        productId: product.id,
+        productName: product.name,
+        variantLabel,
+        unitPrice,
+        quantity: item.quantity,
+        lineTotal,
+        flavor: item.flavor,
+        message: item.message,
+      });
+    }
+
+    // Coupon validation (server-side)
+    let discount = 0;
+    let appliedCoupon: string | null = null;
+    if (body.couponCode) {
+      const code = String(body.couponCode).trim().toUpperCase();
+      const { data: coupon } = await supabase
+        .from("coupons")
+        .select("id, code, discount_type, discount_value, min_order, starts_at, expires_at, usage_limit, used_count, is_active")
+        .eq("code", code)
+        .maybeSingle();
+      if (!coupon || !coupon.is_active) {
+        return new Response(JSON.stringify({ error: "That coupon code is not valid." }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const now = Date.now();
+      if (coupon.starts_at && new Date(coupon.starts_at).getTime() > now) {
+        return new Response(JSON.stringify({ error: "That coupon is not active yet." }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (coupon.expires_at && new Date(coupon.expires_at).getTime() < now) {
+        return new Response(JSON.stringify({ error: "That coupon has expired." }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (coupon.usage_limit !== null && coupon.used_count >= coupon.usage_limit) {
+        return new Response(JSON.stringify({ error: "That coupon has reached its usage limit." }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (subtotal < (coupon.min_order ?? 0)) {
+        return new Response(JSON.stringify({ error: `That coupon requires a minimum order of Rs ${coupon.min_order}.` }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      discount = coupon.discount_type === "percent"
+        ? Math.round((subtotal * coupon.discount_value) / 100)
+        : coupon.discount_value;
+      discount = Math.min(discount, subtotal);
+      appliedCoupon = coupon.code;
+
+      await supabase
+        .from("coupons")
+        .update({ used_count: coupon.used_count + 1 })
+        .eq("id", coupon.id);
+    }
+
+    const deliveryFeeSetting = Number(settings.deliveryFee ?? 0);
+    const freeThreshold = Number(settings.freeDeliveryThreshold ?? 0);
+    let deliveryFee = 0;
+    if (body.deliveryType === "delivery") {
+      deliveryFee = freeThreshold > 0 && subtotal >= freeThreshold ? 0 : deliveryFeeSetting;
+    }
+
+    const minOrder = Number(settings.minOrderValue ?? 0);
+    if (minOrder > 0 && subtotal < minOrder) {
+      return new Response(JSON.stringify({ error: `The minimum order value is Rs ${minOrder}.` }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const total = Math.max(0, subtotal - discount + deliveryFee);
+
+    // Unique order number
+    const orderNumber = `SP-${Date.now().toString(36).toUpperCase()}${Math.floor(Math.random() * 90 + 10)}`;
+
+    const { data: order, error: orderErr } = await supabase
+      .from("orders")
+      .insert({
+        order_number: orderNumber,
+        customer_name: name,
+        customer_email: email,
+        customer_phone: phone,
+        delivery_address: body.deliveryAddress ?? null,
+        delivery_type: body.deliveryType,
+        scheduled_date: body.scheduledDate || null,
+        scheduled_time: body.scheduledTime || null,
+        cake_message: body.cakeMessage ?? null,
+        customization: body.customization ?? {},
+        subtotal,
+        discount,
+        delivery_fee: deliveryFee,
+        total,
+        coupon_code: appliedCoupon,
+        payment_method: String(body.paymentMethod ?? "upi"),
+        payment_status: "pending",
+        status: "pending",
+      })
+      .select("id, order_number, total")
+      .single();
+
+    if (orderErr || !order) {
+      return new Response(JSON.stringify({ error: "We could not place your order. Please try again." }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const itemsToInsert = lineItems.map((li) => ({
+      order_id: order.id,
+      product_id: li.productId,
+      product_name: li.productName,
+      variant_label: li.variantLabel,
+      unit_price: li.unitPrice,
+      quantity: li.quantity,
+      line_total: li.lineTotal,
+    }));
+    const { error: itemsErr } = await supabase.from("order_items").insert(itemsToInsert);
+    if (itemsErr) {
+      console.error("order_items insert failed", itemsErr);
+    }
+
+    return new Response(
+      JSON.stringify({ orderNumber: order.order_number, total: order.total }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  } catch (err) {
+    console.error("create-order error", err);
+    return new Response(JSON.stringify({ error: "Something went wrong placing your order. Please try again." }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});
