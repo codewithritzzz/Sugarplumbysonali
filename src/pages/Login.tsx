@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Lock, Mail } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -22,6 +22,22 @@ export default function Login() {
   const from: string = useLocation().state?.from ?? '/account';
   const [remember, setRemember] = useState(localStorage.getItem('sp-remember') !== '0');
   const strength = [password.length >= 8, /[A-Z]/.test(password), /\d/.test(password), /\W/.test(password)].filter(Boolean).length;
+
+  const [wait, setWait] = useState(0); // seconds before another code can be requested
+  useEffect(() => {
+    if (!wait) return;
+    const timer = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
+
+  async function resend() {
+    setWait(60);
+    const { error } = codeLogin
+      ? await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } })
+      : await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: `${location.origin}/account` } });
+    if (error) toast.error(error.message);
+    else toast.success('A new code is on its way. Use the latest email.');
+  }
 
   async function finish() {
     await supabase.rpc('claim_invite');
@@ -131,6 +147,11 @@ export default function Login() {
           <button type="button" onClick={() => setView('signup')}
             className="w-full rounded-full border-2 border-gold-500 py-2 hover:bg-gold-500 hover:text-dark-900 transition-colors">
             New user? <span className="font-bold">Sign Up</span>
+          </button>
+        )}
+        {view === 'code' && (
+          <button type="button" onClick={resend} disabled={wait > 0 || !email} className="block underline text-sm disabled:opacity-50">
+            {wait > 0 ? `Resend code in ${wait}s` : 'Resend code'}
           </button>
         )}
         <div className="text-sm">
