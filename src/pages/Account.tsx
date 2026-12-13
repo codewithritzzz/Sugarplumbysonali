@@ -1,3 +1,4 @@
+import MyOrders from '../components/MyOrders';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -62,6 +63,7 @@ export default function Account() {
           <button className={button}>Save profile</button>
         </form>
       )}
+      {profile && <MyOrders userId={profile.id} />}
       <form id="password" onSubmit={changePassword} className="space-y-3">
         <input name="password" type="password" required minLength={8} placeholder="New password" aria-label="New password" className={input} />
         <button className={button}>Change password</button>
