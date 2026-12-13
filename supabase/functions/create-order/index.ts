@@ -297,6 +297,36 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    // Email the bakery. A failed alert must never fail the order.
+    const resendKey = Deno.env.get("RESEND_API_KEY");
+    const alertTo = Deno.env.get("ORDER_ALERT_EMAIL");
+    if (resendKey && alertTo) {
+      try {
+        const text = [
+          `New order ${order.order_number}, total Rs ${order.total}`,
+          `${name}, ${phone}, ${email}`,
+          `${body.deliveryType} ${body.scheduledDate ?? ""} ${body.scheduledTime ?? ""}`,
+          body.deliveryType === "delivery" ? body.deliveryAddress ?? "" : "",
+          ...lineItems.map((li) => `${li.quantity} x ${li.productName} ${li.variantLabel}`),
+          "Open the admin dashboard for flavours and messages.",
+        ].join("\n");
+        const sent = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            from: Deno.env.get("ORDER_ALERT_FROM") ?? "Sugar Plum <onboarding@resend.dev>",
+            to: [alertTo],
+            subject: `New order ${order.order_number}`,
+            text,
+          }),
+          signal: AbortSignal.timeout(5000),
+        });
+        if (!sent.ok) console.error("order alert failed", sent.status, await sent.text());
+      } catch (alertErr) {
+        console.error("order alert failed", alertErr);
+      }
+    }
+
     return new Response(
       JSON.stringify({ orderNumber: order.order_number, total: order.total }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
