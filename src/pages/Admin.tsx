@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import AdminHeader from '../components/AdminHeader';
 import ContentEditor from '../components/ContentEditor';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -12,42 +14,21 @@ const list = (v: FormDataEntryValue | null) => String(v ?? '').split(',').map((s
 
 export default function Admin() {
   const [isAdmin, setIsAdmin] = useState(false);
-  const [signingUp, setSigningUp] = useState(false);
-
   async function check() {
     const { data } = await supabase.auth.getUser();
     if (!data.user) return setIsAdmin(false);
     const { data: row } = await supabase.from('admin_users').select('id').eq('id', data.user.id).maybeSingle();
     setIsAdmin(!!row);
-    if (!row) toast('Your account is waiting for the owner to approve admin access.');
+    if (!row) toast('This account has no admin access.');
   }
   useEffect(() => { check(); }, []);
-
-  async function signIn(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const credentials = { email: String(f.get('email')), password: String(f.get('password')) };
-    if (signingUp) {
-      const { data, error } = await supabase.auth.signUp({
-        ...credentials,
-        options: { emailRedirectTo: `${window.location.origin}/admin` },
-      });
-      if (error) return toast.error(error.message);
-      await supabase.auth.signOut();
-      setSigningUp(false);
-      toast.success(data.session ? 'Account created. Sign in once it is approved.' : 'Check your email to confirm your account, then sign in.');
-      return;
-    }
-    const { error } = await supabase.auth.signInWithPassword(credentials);
-    if (error) toast.error(error.message);
-    else check();
-  }
 
   return (
     <div className="pt-24 pb-16 px-4 max-w-2xl mx-auto min-h-screen dark:text-cream-200">
       <h1 className="font-playfair text-3xl mb-6">Manage products</h1>
       {isAdmin ? (
         <>
+          <AdminHeader />
           <Manager onSignOut={async () => { await supabase.auth.signOut(); setIsAdmin(false); }} />
           <Orders />
           <GalleryManager />
@@ -55,14 +36,7 @@ export default function Admin() {
           <ContentEditor />
         </>
       ) : (
-        <form onSubmit={signIn} className="space-y-3">
-          <input name="email" type="email" required placeholder="Email" aria-label="Email" className={input} />
-          <input name="password" type="password" required minLength={signingUp ? 8 : undefined} placeholder="Password" aria-label="Password" className={input} />
-          <button className={button}>{signingUp ? 'Create account' : 'Sign in'}</button>
-          <button type="button" className="block underline" onClick={() => setSigningUp(!signingUp)}>
-            {signingUp ? 'I already have an account' : 'Create an account'}
-          </button>
-        </form>
+        <p><Link to="/login" className="underline">Sign in as Admin</Link> to manage the shop.</p>
       )}
     </div>
   );

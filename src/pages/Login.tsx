@@ -1,0 +1,119 @@
+import { useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import toast from 'react-hot-toast';
+import { supabase } from '../lib/supabase';
+
+type View = 'login' | 'signup' | 'otp' | 'code' | 'forgot';
+const input = 'w-full rounded-full border border-gray-300 bg-white text-gray-900 px-4 py-2';
+const titles: Record<View, string> = { login: 'Welcome back', signup: 'Create your account', otp: 'Email me a code', code: 'Enter your code', forgot: 'Reset password' };
+
+export default function Login() {
+  const [admin, setAdmin] = useState(false);
+  const [view, setView] = useState<View>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const navigate = useNavigate();
+  const strength = [password.length >= 8, /[A-Z]/.test(password), /\d/.test(password), /\W/.test(password)].filter(Boolean).length;
+
+  async function finish() {
+    await supabase.rpc('claim_invite');
+    const { data } = await supabase.auth.getUser();
+    const { data: row } = await supabase.from('admin_users').select('id').eq('id', data.user!.id).maybeSingle();
+    if (admin && !row) toast.error('This account has no admin access.');
+    navigate(admin && row ? '/admin' : '/account');
+  }
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    if (view === 'signup' && password !== f.confirm) return toast.error('Passwords do not match.');
+    setBusy(true);
+    try {
+      if (view === 'login') {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        await finish();
+      } else if (view === 'signup') {
+        const { data, error } = await supabase.auth.signUp({
+          email, password,
+          options: {
+            emailRedirectTo: `${location.origin}/account`,
+            data: { full_name: f.full_name, phone: f.phone, designation: f.designation, business_name: f.business_name },
+          },
+        });
+        if (error) throw error;
+        if (data.session) await finish();
+        else { setView('code'); toast.success('Check your email for the code or link.'); }
+      } else if (view === 'otp') {
+        const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+        if (error) throw error;
+        setView('code');
+      } else if (view === 'code') {
+        const { error } = await supabase.auth.verifyOtp({ email, token: f.code.trim(), type: 'email' });
+        if (error) throw error;
+        await finish();
+      } else {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/account` });
+        if (error) throw error;
+        toast.success('If that account exists, a reset link is on its way.');
+      }
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const field = (name: string, label: string, type = 'text', value?: string) => (
+    <input name={name} type={type} placeholder={label} aria-label={label} defaultValue={value} required className={input} />
+  );
+  const link = (to: View, label: string) => <button type="button" className="underline mr-4" onClick={() => setView(to)}>{label}</button>;
+
+  return (
+    <div className="min-h-screen pt-24 pb-12 px-4 grid md:grid-cols-2 max-w-5xl mx-auto items-center">
+      <aside className="hidden md:flex flex-col items-center justify-center h-full rounded-l-3xl bg-dark-900 text-gold-500 p-8">
+        <img src="/sugarplumlogo.jpeg" alt="" className="w-32 h-32 rounded-full mb-4" />
+        <p className="font-playfair text-3xl">SUGAR PLUM</p>
+        <p className="font-playfair italic text-cream-100">by Sonali</p>
+      </aside>
+      <motion.form key={`${admin}${view}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} onSubmit={submit} className="space-y-3 p-6 dark:text-cream-100">
+        <div className="flex rounded-full border border-gold-500 p-1">
+          {[false, true].map((a) => (
+            <button key={String(a)} type="button" aria-pressed={admin === a} onClick={() => { setAdmin(a); setView('login'); }}
+              className={`flex-1 rounded-full py-2 transition-colors ${admin === a ? 'bg-gold-500 text-dark-900 font-bold' : ''}`}>
+              Login as {a ? 'Admin' : 'User'}
+            </button>
+          ))}
+        </div>
+        <h1 className="font-playfair text-3xl">{titles[view]}</h1>
+        {admin && view === 'signup' && <p className="text-sm">You need an invitation from the owner for this email.</p>}
+        {view === 'signup' && <>
+          {field('full_name', 'Full name')}
+          {field('phone', admin ? 'Contact number' : 'Mobile number', 'tel')}
+          {admin && field('business_name', 'Business name', 'text', 'Sugar Plum by Sonali')}
+          {admin && field('designation', 'Designation')}
+        </>}
+        {view !== 'code' && <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" aria-label="Email address" className={input} />}
+        {view === 'code' && field('code', 'Code from your email')}
+        {(view === 'login' || view === 'signup') && <>
+          <input type={show ? 'text' : 'password'} required minLength={view === 'signup' ? 8 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" aria-label="Password" className={input} />
+          <label className="block text-sm"><input type="checkbox" checked={show} onChange={() => setShow(!show)} /> Show password</label>
+        </>}
+        {view === 'signup' && <>
+          <p className="text-sm">Password strength: {['Weak', 'Weak', 'Fair', 'Good', 'Strong'][strength]}</p>
+          <input name="confirm" type={show ? 'text' : 'password'} required placeholder="Confirm password" aria-label="Confirm password" className={input} />
+          {!admin && <label className="block text-sm"><input type="checkbox" required /> I accept the terms and conditions</label>}
+        </>}
+        <button disabled={busy} className="w-full rounded-full bg-gradient-to-r from-gold-500 to-yellow-200 text-dark-900 font-bold py-2 disabled:opacity-50">
+          {busy ? 'Please wait…' : { login: 'Secure login', signup: 'Sign up', otp: 'Send code', code: 'Verify', forgot: 'Send reset link' }[view]}
+        </button>
+        <div className="text-sm">
+          {view === 'login' ? <>{link('signup', 'Sign up')}{link('forgot', 'Forgot password')}{!admin && link('otp', 'Login with email code')}</> : link('login', 'Back to login')}
+        </div>
+      </motion.form>
+    </div>
+  );
+}
