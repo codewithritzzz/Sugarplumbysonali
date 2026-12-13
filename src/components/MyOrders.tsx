@@ -1,8 +1,38 @@
+import toast from 'react-hot-toast';
+import { useShopProducts } from '../hooks/useShopProducts';
+import { useCartStore } from '../store/cartStore';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 
 export default function MyOrders({ userId }: { userId: string }) {
-  const { data: orders, error } = useQuery({
+  const { products } = useShopProducts();
+  const { addItem, openCart } = useCartStore();
+
+  function reorder(order: { order_items: { product_id: string; product_name: string; variant_label: string; quantity: number }[]; customization?: { items?: { name: string; flavor: string }[] } }) {
+    let added = 0;
+    for (const item of order.order_items) {
+      const product = products.find((p) => p.id === item.product_id);
+      if (!product || product.is_sold_out) continue;
+      const size = product.sizes.find((s) => s.label === item.variant_label) ?? product.sizes[0];
+      const flavor = order.customization?.items?.find((c) => c.name === item.product_name)?.flavor ?? product.flavors[0];
+      for (let n = 0; n < item.quantity; n++) {
+        addItem(product, { flavor, size: size.label, message: '', price: Math.round(product.price * size.multiplier) });
+      }
+      added++;
+    }
+    if (added < order.order_items.length) toast('Some items are no longer available.');
+    if (added) openCart();
+  }
+
+  async function cancel(id: string) {
+    if (!window.confirm('Cancel this order?')) return;
+    const { data, error } = await supabase.rpc('cancel_my_order', { order_id: id });
+    if (error || !data) toast.error('This order can no longer be cancelled here. Please contact us.');
+    else toast.success('Order cancelled');
+    refetch();
+  }
+
+  const { data: orders, error, refetch } = useQuery({
     queryKey: ['my-orders', userId],
     queryFn: async () => {
       const { data: auth } = await supabase.auth.getUser();
@@ -29,6 +59,10 @@ export default function MyOrders({ userId }: { userId: string }) {
               <li key={i.id}>{i.quantity} × {i.product_name} {i.variant_label}</li>
             ))}
           </ul>
+          <button className="underline mr-4" onClick={() => reorder(o)}>Order again</button>
+          {['pending', 'confirmed'].includes(o.status) && (
+            <button className="underline text-red-600" onClick={() => cancel(o.id)}>Cancel order</button>
+          )}
         </article>
       ))}
     </section>

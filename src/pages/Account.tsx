@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { supabase } from '../lib/supabase';
 
-type Profile = { id: string; full_name: string; phone: string; designation: string; avatar_url: string };
+type Profile = { id: string; full_name: string; phone: string; designation: string; avatar_url: string; address?: string };
 const input = 'w-full rounded-lg border border-gray-300 bg-white text-gray-900 p-2';
 const button = 'rounded-full bg-gold-500 text-dark-900 font-bold px-5 py-2';
 
@@ -37,11 +37,20 @@ export default function Account() {
       if (error) return toast.error(error.message);
       avatar_url = supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
     }
-    const next = { ...profile!, full_name: String(f.get('full_name')), phone: String(f.get('phone')), designation: String(f.get('designation')), avatar_url };
+    const next = { ...profile!, full_name: String(f.get('full_name')), phone: String(f.get('phone')), designation: String(f.get('designation') ?? profile!.designation), address: String(f.get('address')), avatar_url };
     const { error } = await supabase.from('profiles').upsert(next);
     if (error) return toast.error(error.message);
     setProfile(next);
     toast.success('Profile saved');
+  }
+
+  async function changeEmail(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const { error } = await supabase.auth.updateUser({ email: String(new FormData(form).get('email')) });
+    if (error) return toast.error(error.message);
+    form.reset();
+    toast.success('Check your email to confirm the change.');
   }
 
   async function changePassword(e: FormEvent<HTMLFormElement>) {
@@ -64,12 +73,17 @@ export default function Account() {
           {profile.avatar_url && <img src={profile.avatar_url} alt="" className="w-20 h-20 rounded-full object-cover" />}
           <input name="full_name" required defaultValue={profile.full_name} placeholder="Full name" aria-label="Full name" className={input} />
           <input name="phone" defaultValue={profile.phone} placeholder="Contact number" aria-label="Contact number" className={input} />
-          <input name="designation" defaultValue={profile.designation} placeholder="Designation (staff only)" aria-label="Designation" className={input} />
+          {profile.designation && <input name="designation" defaultValue={profile.designation} aria-label="Designation" className={input} />}
+          <textarea name="address" defaultValue={profile.address} placeholder="Delivery address" aria-label="Delivery address" className={input} />
           <input name="avatar" type="file" accept="image/*" aria-label="Profile picture" />
           <button className={button}>Save profile</button>
         </form>
       )}
       {user && <MyOrders userId={user.id} />}
+      <form onSubmit={changeEmail} className="space-y-3">
+        <input name="email" type="email" required placeholder="New email address" aria-label="New email address" className={input} />
+        <button className={button}>Change email</button>
+      </form>
       <form id="password" onSubmit={changePassword} className="space-y-3">
         <input name="password" type="password" required minLength={8} placeholder="New password" aria-label="New password" className={input} />
         <button className={button}>Change password</button>

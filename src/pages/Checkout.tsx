@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useBusinessSettings, defaultBusinessSettings } from '../hooks/usePublicData';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
@@ -27,6 +28,23 @@ export default function Checkout() {
     date: '',
     time: '',
   });
+
+  // Fill in a signed-in customer's saved details without overwriting what they've typed
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase.auth.getSession();
+      const user = data.session?.user;
+      if (!user) return;
+      const { data: saved } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+      setForm((f) => ({
+        ...f,
+        name: f.name || saved?.full_name || '',
+        email: f.email || user.email || '',
+        phone: f.phone || saved?.phone || '',
+        address: f.address || saved?.address || '',
+      }));
+    })();
+  }, []);
 
   // Same rule as the create-order function, so the shown total matches the charged one
   const freeFrom = Number(business.freeDeliveryThreshold ?? 0);
