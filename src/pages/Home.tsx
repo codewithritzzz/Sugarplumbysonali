@@ -1,11 +1,12 @@
+import { override, useContent } from '../hooks/useContent';
 import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useInView } from 'framer-motion';
 import { Star, Truck, Sparkles, Leaf, Clock } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
-import { products, testimonials } from '../data/products';
+import { testimonials } from '../data/products';
+import { useShopProducts } from '../hooks/useShopProducts';
 
-const featuredProducts = products.filter((p) => p.featured);
 
 const seasonalSpecials = [
   {
@@ -57,6 +58,11 @@ function FadeInSection({ children, delay = 0 }: { children: React.ReactNode; del
 }
 
 export default function Home() {
+  const seasonal = useContent('seasonal');
+  const reviews = useContent('reviews');
+  const layout = useContent('layout');
+  const hero = useContent('hero');
+  const featuredProducts = useShopProducts().products.filter((p) => p.featured);
   return (
     <div className="pt-16 md:pt-20">
       {/* Hero */}
@@ -65,7 +71,7 @@ export default function Home() {
           className="absolute inset-0 bg-cover bg-center"
           style={{
             backgroundImage:
-              'url(https://images.pexels.com/photos/1291712/pexels-photo-1291712.jpeg?auto=compress&cs=tinysrgb&w=1600)',
+              `url(${hero.image || 'https://images.pexels.com/photos/1291712/pexels-photo-1291712.jpeg?auto=compress&cs=tinysrgb&w=1600'})`,
           }}
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/50 to-black/70" />
@@ -80,13 +86,12 @@ export default function Home() {
               Welcome to SugarPlum
             </p>
             <h1 className="font-playfair text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-white leading-tight mb-6">
-              Crafted with Love.
+              {hero.heading}
               <br />
-              <span className="text-gold-400">Baked to Perfection.</span>
+              <span className="text-gold-400">{hero.highlight}</span>
             </h1>
             <p className="text-cream-200 text-lg md:text-xl mb-10 max-w-xl mx-auto leading-relaxed">
-              Artisan cakes & pastries made fresh, just for you — baked with the finest ingredients
-              and delivered with love.
+              {hero.description}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
@@ -118,6 +123,7 @@ export default function Home() {
       </section>
 
       {/* Featured Products */}
+      {layout.featured && (
       <section className="py-20 bg-cream-100 dark:bg-dark-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeInSection>
@@ -146,8 +152,10 @@ export default function Home() {
           </div>
         </div>
       </section>
+      )}
 
       {/* Seasonal Specials */}
+      {layout.seasonal && (
       <section className="py-20 bg-dark-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeInSection>
@@ -161,7 +169,7 @@ export default function Home() {
           </FadeInSection>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {seasonalSpecials.map((item, i) => (
+            {override(seasonalSpecials, seasonal).map((item, i) => (
               <FadeInSection key={item.id} delay={i * 0.15}>
                 <div className="group rounded-2xl overflow-hidden bg-dark-800 hover:bg-dark-700 transition-colors border border-dark-600 hover:border-gold-500/40">
                   <div className="relative overflow-hidden aspect-[4/3]">
@@ -195,8 +203,10 @@ export default function Home() {
           </div>
         </div>
       </section>
+      )}
 
       {/* Why Choose Us */}
+      {layout.whyUs && (
       <section className="py-20 bg-cream-100 dark:bg-dark-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeInSection>
@@ -224,8 +234,10 @@ export default function Home() {
           </div>
         </div>
       </section>
+      )}
 
       {/* Testimonials */}
+      {layout.reviews && (
       <section className="py-20 bg-white dark:bg-dark-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeInSection>
@@ -237,7 +249,7 @@ export default function Home() {
           </FadeInSection>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {testimonials.map((t, i) => (
+            {override(testimonials, reviews).map((t, i) => (
               <FadeInSection key={t.id} delay={i * 0.15}>
                 <div className="bg-cream-50 dark:bg-dark-800 rounded-2xl p-6 border border-cream-200 dark:border-dark-600">
                   <div className="flex gap-1 mb-4">
@@ -265,6 +277,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      )}
 
       {/* CTA Banner */}
       <section className="py-20 bg-gold-500">

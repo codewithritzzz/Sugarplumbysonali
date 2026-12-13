@@ -49,6 +49,12 @@ export interface Product {
   product_images?: ProductImage[];
   product_variants?: ProductVariant[];
   categories?: { name: string; slug: string } | null;
+  // display fields filled in by useShopProducts
+  price: number;
+  image: string;
+  sizes: { label: string; multiplier: number }[];
+  category: string;
+  featured: boolean;
 }
 
 export interface GalleryImage {
@@ -238,4 +244,26 @@ export interface BrandingSettings {
   brandName: string;
   tagline: string;
   footerDescription: string;
+}
+
+export interface CartItem {
+  id: string;
+  product: Product;
+  quantity: number;
+  selectedFlavor: string;
+  selectedSize: string;
+  message?: string;
+  price: number;
+}
+
+export interface LocalOrder {
+  id: string;
+  items: CartItem[];
+  customer: { name: string; email: string; phone: string; address: string };
+  deliveryType: 'delivery' | 'pickup';
+  scheduledDate: string;
+  paymentMethod: string;
+  status: string;
+  total: number;
+  createdAt: string;
 }

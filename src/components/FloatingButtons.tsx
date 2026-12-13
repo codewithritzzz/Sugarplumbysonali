@@ -1,3 +1,4 @@
+import { useBusinessSettings, defaultBusinessSettings } from '../hooks/usePublicData';
 import { useEffect } from 'react';
 import { ArrowUp } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -31,9 +32,10 @@ export function ScrollToTop() {
 }
 
 export function WhatsAppButton() {
+  const { data: business = defaultBusinessSettings } = useBusinessSettings();
   return (
     <a
-      href="https://wa.me/+260778624871?text=Hi%2C%20I%20wanted%20to%20Order%20a%20Cake!"
+      href={`https://wa.me/${business.whatsappNumber}?text=Hi%2C%20I%20wanted%20to%20Order%20a%20Cake!`}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat on WhatsApp"

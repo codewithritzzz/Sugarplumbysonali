@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ProductCard from '../components/ProductCard';
-import { products } from '../data/products';
+import { useShopProducts } from '../hooks/useShopProducts';
 
 type Category = 'all' | 'birthday' | 'wedding' | 'pastries' | 'cupcakes' | 'macarons' | 'custom';
 
@@ -17,6 +17,7 @@ const tabs: { label: string; value: Category }[] = [
 
 export default function Products() {
   const [activeTab, setActiveTab] = useState<Category>('all');
+  const { products, isLoading, isError } = useShopProducts();
 
   const filtered =
     activeTab === 'all' ? products : products.filter((p) => p.category === activeTab);
@@ -69,6 +70,8 @@ export default function Products() {
       </section>
 
       {/* Products Grid */}
+      {isLoading && <p className="text-center pt-8 dark:text-cream-300">Loading products…</p>}
+      {isError && <p className="text-center pt-8 text-red-600">Products didn’t load. Please refresh.</p>}
       <section className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <AnimatePresence mode="wait">
           <motion.div

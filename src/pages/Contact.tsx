@@ -1,3 +1,4 @@
+import { useContent } from '../hooks/useContent';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { MapPin, Phone, Mail, Clock, Send, Instagram, Youtube, Twitter } from 'lucide-react';
@@ -13,6 +14,7 @@ const subjects = [
 ];
 
 export default function Contact() {
+  const contact = useContent('contact');
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -177,22 +179,22 @@ export default function Contact() {
                 {
                   icon: MapPin,
                   label: 'Address',
-                  value: '92nd Avenuw, Manhattan, New york, NY',
+                  value: contact.address || '92nd Avenuw, Manhattan, New york, NY',
                 },
                 {
                   icon: Phone,
                   label: 'Phone',
-                  value: '+260778624871',
+                  value: contact.phone,
                 },
                 {
                   icon: Mail,
                   label: 'Email',
-                  value: 'sugarplumbysonali@gmail.com',
+                  value: contact.email,
                 },
                 {
                   icon: Clock,
                   label: 'Hours',
-                  value: 'Mon–Sat: 9 AM – 8 PM\nSunday: 10 AM – 5 PM',
+                  value: contact.hours,
                 },
               ].map((item) => (
                 <div key={item.label} className="flex gap-3">
@@ -216,7 +218,7 @@ export default function Contact() {
                 </p>
                 <div className="flex gap-3">
                   <a
-                    href="https://www.instagram.com"
+                    href={contact.instagram}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Instagram"
@@ -225,7 +227,7 @@ export default function Contact() {
                     <Instagram size={18} />
                   </a>
                   <a
-                    href="https://www.youtube.com"
+                    href={contact.youtube}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="YouTube"
@@ -234,7 +236,7 @@ export default function Contact() {
                     <Youtube size={18} />
                   </a>
                   <a
-                    href="https://www.x.com/sugarplumbysonali"
+                    href={contact.twitter}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="X (Twitter)"
