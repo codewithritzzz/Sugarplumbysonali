@@ -5,9 +5,9 @@ import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { supabase } from '../lib/supabase';
 
-type View = 'login' | 'signup' | 'otp' | 'code' | 'forgot';
+type View = 'login' | 'signup' | 'otp' | 'code' | 'forgot' | 'verified';
 const input = 'w-full rounded-full border border-gray-300 bg-white text-gray-900 px-4 py-2 [&:user-invalid]:border-red-500';
-const titles: Record<View, string> = { login: 'Welcome back', signup: 'Create your account', otp: 'Email me a code', code: 'Enter your code', forgot: 'Reset password' };
+const titles: Record<View, string> = { login: 'Welcome back', signup: 'Create your account', otp: 'Email me a code', code: 'Enter your code', forgot: 'Reset password', verified: 'Email verification successful' };
 
 export default function Login() {
   const [admin, setAdmin] = useState(false);
@@ -17,6 +17,7 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [codeLogin, setCodeLogin] = useState(false); // false = confirming a new account
   const navigate = useNavigate();
   const from: string = useLocation().state?.from ?? '/account';
   const [remember, setRemember] = useState(localStorage.getItem('sp-remember') !== '0');
@@ -51,15 +52,24 @@ export default function Login() {
         });
         if (error) throw error;
         if (data.session) await finish();
-        else { setView('code'); toast.success('Check your email for the code or link.'); }
+        else { setCodeLogin(false); setView('code'); toast.success('Check your email for the code or link.'); }
       } else if (view === 'otp') {
         const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
         if (error) throw error;
+        setCodeLogin(true);
         setView('code');
       } else if (view === 'code') {
         const { error } = await supabase.auth.verifyOtp({ email, token: f.code.trim(), type: 'email' });
         if (error) throw error;
-        await finish();
+        if (codeLogin) await finish();
+        else {
+          await supabase.rpc('claim_invite'); // gives invited staff their access
+          await supabase.auth.signOut();
+          setPassword('');
+          setView('verified');
+        }
+      } else if (view === 'verified') {
+        setView('login');
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/account` });
         if (error) throw error;
@@ -94,6 +104,7 @@ export default function Login() {
           ))}
         </div>
         <h1 className="font-playfair text-3xl">{titles[view]}</h1>
+        {view === 'verified' && <p role="status">Your account is ready. You can log in now.</p>}
         {admin && view === 'signup' && <p className="text-sm">You need an invitation from the owner for this email.</p>}
         {view === 'signup' && <>
           {field('full_name', 'Full name')}
@@ -101,7 +112,7 @@ export default function Login() {
           {admin && field('business_name', 'Business name', 'text', 'Sugar Plum by Sonali')}
           {admin && field('designation', 'Designation')}
         </>}
-        {view !== 'code' && <span className="relative block"><Mail size={18} aria-hidden className="absolute left-4 top-3 text-gray-500" /><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" aria-label="Email address" className={`${input} pl-11`} /></span>}
+        {view !== 'code' && view !== 'verified' && <span className="relative block"><Mail size={18} aria-hidden className="absolute left-4 top-3 text-gray-500" /><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" aria-label="Email address" className={`${input} pl-11`} /></span>}
         {view === 'code' && field('code', 'Code from your email')}
         {(view === 'login' || view === 'signup') && <>
           <span className="relative block"><Lock size={18} aria-hidden className="absolute left-4 top-3 text-gray-500" /><input type={show ? 'text' : 'password'} required minLength={view === 'signup' ? 8 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" aria-label="Password" className={`${input} pl-11`} /></span>
@@ -114,7 +125,7 @@ export default function Login() {
           {!admin && <label className="block text-sm"><input type="checkbox" required /> I accept the <a href="/terms" target="_blank" rel="noreferrer" className="underline">Terms &amp; Conditions</a></label>}
         </>}
         <button disabled={busy} className="w-full rounded-full bg-gradient-to-r from-gold-500 to-yellow-200 text-dark-900 font-bold py-2 disabled:opacity-50">
-          {busy ? 'Please wait…' : { login: 'Secure login', signup: 'Sign up', otp: 'Send code', code: 'Verify', forgot: 'Send reset link' }[view]}
+          {busy ? 'Please wait…' : { login: 'Secure login', signup: 'Sign up', otp: 'Send code', code: 'Verify', forgot: 'Send reset link', verified: 'Login Now' }[view]}
         </button>
         {view === 'login' && (
           <button type="button" onClick={() => setView('signup')}
