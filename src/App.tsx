@@ -15,6 +15,7 @@ import Contact from './pages/Contact';
 import Checkout from './pages/Checkout';
 import NotFound from './pages/NotFound';
 import Admin from './pages/Admin';
+import SiteExtras from './components/SiteExtras';
 import { useThemeStore } from './store/cartStore';
 
 function ThemeInitializer() {
@@ -76,6 +77,7 @@ function AppLayout() {
         </main>
       </PageTransition>
       <Footer />
+      <SiteExtras />
       <ScrollToTop />
       <WhatsAppButton />
     </div>

@@ -1,3 +1,4 @@
+import { useContent } from '../hooks/useContent';
 import { useRef } from 'react';
 import { motion, useInView } from 'framer-motion';
 import { Heart, Award, Leaf, Users } from 'lucide-react';
@@ -31,6 +32,7 @@ const philosophy = [
 ];
 
 export default function About() {
+  const founder = useContent('founder');
   return (
     <div className="pt-16 md:pt-20 bg-cream-100 dark:bg-dark-900 min-h-screen">
       {/* Hero */}
@@ -112,15 +114,14 @@ export default function About() {
               <div>
                 <h3 className="font-playfair text-2xl font-bold text-gold-400 mb-1">Sonali Roy</h3>
                 <p className="text-cream-400 text-sm mb-4 font-semibold tracking-wide">
-                  Pastry Chef & Founder — SugarPlum
+                  {founder.role}
                 </p>
                 <p className="text-cream-300 leading-relaxed text-sm">
-                  Trained in classical French patisserie, Sonali has spent the last decade perfecting
+                  {founder.bio || (<>Trained in classical French patisserie, Sonali has spent the last decade perfecting
                   the art of edible luxury. Her philosophy is simple: premium ingredients, honest
                   technique, and an uncompromising obsession with flavour. When she's not piping
                   rosettes or tempering chocolate, you'll find her hunting for the finest seasonal
-                  fruits at the local market.
-                </p>
+                  fruits at the local market.</>)}</p>
               </div>
             </div>
           </FadeIn>

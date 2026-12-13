@@ -1,3 +1,4 @@
+import ContentEditor from '../components/ContentEditor';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -41,6 +42,7 @@ export default function Admin() {
           <Orders />
           <GalleryManager />
           <Settings />
+          <ContentEditor />
         </>
       ) : (
         <form onSubmit={signIn} className="space-y-3">

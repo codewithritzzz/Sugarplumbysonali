@@ -1,3 +1,4 @@
+import { useContent } from '../hooks/useContent';
 import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useInView } from 'framer-motion';
@@ -57,6 +58,7 @@ function FadeInSection({ children, delay = 0 }: { children: React.ReactNode; del
 }
 
 export default function Home() {
+  const hero = useContent('hero');
   const featuredProducts = useShopProducts().products.filter((p) => p.featured);
   return (
     <div className="pt-16 md:pt-20">
@@ -81,13 +83,12 @@ export default function Home() {
               Welcome to SugarPlum
             </p>
             <h1 className="font-playfair text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-white leading-tight mb-6">
-              Crafted with Love.
+              {hero.heading}
               <br />
-              <span className="text-gold-400">Baked to Perfection.</span>
+              <span className="text-gold-400">{hero.highlight}</span>
             </h1>
             <p className="text-cream-200 text-lg md:text-xl mb-10 max-w-xl mx-auto leading-relaxed">
-              Artisan cakes & pastries made fresh, just for you — baked with the finest ingredients
-              and delivered with love.
+              {hero.description}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link

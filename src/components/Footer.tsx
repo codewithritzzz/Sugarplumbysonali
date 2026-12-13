@@ -1,3 +1,4 @@
+import { useContent } from '../hooks/useContent';
 import { Link } from 'react-router-dom';
 import { Instagram, Youtube, Twitter } from 'lucide-react';
 
@@ -11,6 +12,7 @@ const quickLinks = [
 ];
 
 export default function Footer() {
+  const contact = useContent('contact');
   return (
     <footer className="bg-dark-900 text-cream-200 pt-16 pb-0">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -38,7 +40,7 @@ export default function Footer() {
             </p>
             <div className="flex gap-3 mt-2">
               <a
-                href="https://www.instagram.com/sugarplum_by_sonali"
+                href={contact.instagram}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Instagram"
@@ -47,7 +49,7 @@ export default function Footer() {
                 <Instagram size={18} />
               </a>
               <a
-                href="https://www.youtube.com/@sugarplumbysonali"
+                href={contact.youtube}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="YouTube"
@@ -56,7 +58,7 @@ export default function Footer() {
                 <Youtube size={18} />
               </a>
               <a
-                href="https://www.x.com/sugarplumbysonali"
+                href={contact.twitter}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="X (Twitter)"
@@ -90,16 +92,15 @@ export default function Footer() {
             <ul className="flex flex-col gap-3 text-sm text-cream-400">
               <li>
                 <span className="text-gold-500 font-semibold block text-xs uppercase tracking-widest mb-1">Phone</span>
-                +260 778624871 
+                {contact.phone} 
               </li>
               <li>
                 <span className="text-gold-500 font-semibold block text-xs uppercase tracking-widest mb-1">Email</span>
-                sugarplumbysonali@gmail.com
+                {contact.email}
               </li>
               <li>
                 <span className="text-gold-500 font-semibold block text-xs uppercase tracking-widest mb-1">Hours</span>
-                Mon – Sat: 9 AM – 8 PM<br />
-                Sunday: 10 AM – 5 PM
+                <span className="whitespace-pre-line">{contact.hours}</span>
               </li>
             </ul>
           </div>
