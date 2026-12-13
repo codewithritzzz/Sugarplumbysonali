@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
-import { galleryImages } from '../data/products';
+import { useGallery } from '../hooks/usePublicData';
 import type { GalleryImage } from '../types';
 
 type GalleryCategory = 'all' | 'cakes' | 'wedding' | 'cupcakes' | 'pastries' | 'bakery';
@@ -18,6 +18,7 @@ const tabs: { label: string; value: GalleryCategory }[] = [
 export default function Gallery() {
   const [activeTab, setActiveTab] = useState<GalleryCategory>('all');
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const { data: galleryImages = [] } = useGallery();
 
   const filtered =
     activeTab === 'all' ? galleryImages : galleryImages.filter((g) => g.category === activeTab);

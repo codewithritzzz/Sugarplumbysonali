@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { supabase } from '../lib/supabase';
-import { useCategories, useProducts } from '../hooks/usePublicData';
+import { useCategories, useGallery, useProducts } from '../hooks/usePublicData';
 import type { Product } from '../types';
 
 const input = 'w-full rounded-lg border border-gray-300 bg-white text-gray-900 p-2';
@@ -39,6 +39,7 @@ export default function Admin() {
         <>
           <Manager onSignOut={async () => { await supabase.auth.signOut(); setIsAdmin(false); }} />
           <Orders />
+          <GalleryManager />
         </>
       ) : (
         <form onSubmit={signIn} className="space-y-3">
@@ -209,6 +210,59 @@ function Orders() {
           </select>
         </article>
       ))}
+    </section>
+  );
+}
+
+function GalleryManager() {
+  const { data: images = [], refetch } = useGallery();
+  const [busy, setBusy] = useState(false);
+
+  async function add(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const f = new FormData(form);
+    const file = f.get('photo') as File;
+    setBusy(true);
+    const path = `${Date.now()}.${file.name.split('.').pop()}`;
+    let { error } = await supabase.storage.from('gallery').upload(path, file);
+    if (!error) {
+      const src = supabase.storage.from('gallery').getPublicUrl(path).data.publicUrl;
+      ({ error } = await supabase.from('gallery').insert({ src, alt_text: String(f.get('alt')), category_slug: String(f.get('category')) }));
+    }
+    setBusy(false);
+    if (error) return toast.error(error.message);
+    form.reset();
+    toast.success('Photo added');
+    refetch();
+  }
+
+  async function remove(id: string) {
+    if (!window.confirm('Remove this photo?')) return;
+    const { error } = await supabase.from('gallery').delete().eq('id', id);
+    if (error) toast.error(error.message);
+    refetch();
+  }
+
+  return (
+    <section className="mt-10 space-y-3">
+      <h2 className="font-playfair text-2xl">Gallery photos</h2>
+      <form onSubmit={add} className="space-y-3">
+        <input name="photo" type="file" accept="image/*" required aria-label="Photo" />
+        <input name="alt" required placeholder="Describe the photo" aria-label="Description" className={input} />
+        <select name="category" aria-label="Category" className={input}>
+          {['cakes', 'wedding', 'cupcakes', 'pastries', 'bakery'].map((c) => <option key={c}>{c}</option>)}
+        </select>
+        <button className={button} disabled={busy}>{busy ? 'Uploading…' : 'Add photo'}</button>
+      </form>
+      <div className="grid grid-cols-3 gap-3">
+        {images.map((i) => (
+          <figure key={i.id}>
+            <img src={i.src} alt={i.alt} className="aspect-square object-cover rounded-lg" />
+            <button className="underline text-red-600" onClick={() => remove(i.id)}>Remove</button>
+          </figure>
+        ))}
+      </div>
     </section>
   );
 }

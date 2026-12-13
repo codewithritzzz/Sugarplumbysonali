@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Check, ChevronRight, ChevronLeft, Upload, MessageSquare } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { useCartStore } from '../store/cartStore';
-import { products } from '../data/products';
+import { useBusinessSettings, defaultBusinessSettings } from '../hooks/usePublicData';
 
 const steps = [
   { id: 1, label: 'Base' },
@@ -71,9 +70,8 @@ const defaultForm: FormState = {
 export default function Customize() {
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<FormState>(defaultForm);
-  const { addItem, openCart } = useCartStore();
-
-  const customProduct = products.find((p) => p.id === 'custom-1')!;
+  
+  const { data: business = defaultBusinessSettings } = useBusinessSettings();
 
   const totalPrice =
     form.sizePrice +
@@ -90,16 +88,19 @@ export default function Customize() {
   };
 
   const handleSubmit = () => {
-    addItem(customProduct, {
-      flavor: form.base,
-      size: form.size,
-      message: form.message,
-      price: totalPrice || 1299,
-    });
-    toast.success('Custom cake added to cart! We\'ll contact you to confirm details.');
-    openCart();
-    setStep(1);
-    setForm(defaultForm);
+    const text = [
+      'Hi, I would like a custom cake.',
+      `Base: ${form.base}`,
+      `Size: ${form.size}`,
+      `Frosting: ${form.frosting}`,
+      `Theme: ${form.themeLabel || form.theme}`,
+      `Accessories: ${form.accessories.join(', ') || 'none'}`,
+      `Message on cake: ${form.message || 'none'}`,
+      `${form.deliveryType} on ${form.date}${form.deliveryType === 'delivery' ? `, ${form.address}` : ''}`,
+      `Estimated price: ₹${totalPrice || 1299}`,
+      form.referenceImage ? 'I will attach my reference photo here.' : '',
+    ].filter(Boolean).join('\n');
+    window.open(`https://wa.me/${business.whatsappNumber}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   };
 
   const stepContent: Record<number, React.ReactNode> = {
@@ -436,7 +437,7 @@ export default function Customize() {
               className="flex items-center gap-2 bg-gold-500 hover:bg-gold-600 disabled:opacity-40 text-dark-900 font-semibold px-6 py-3 rounded-xl text-sm transition-all"
             >
               <Check size={16} />
-              Add to Cart
+              Send on WhatsApp
             </button>
           )}
         </div>
