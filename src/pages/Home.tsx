@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import { motion, useInView } from 'framer-motion';
 import { Star, Truck, Sparkles, Leaf, Clock } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
-import { products, testimonials } from '../data/products';
+import { testimonials } from '../data/products';
+import { useShopProducts } from '../hooks/useShopProducts';
 
-const featuredProducts = products.filter((p) => p.featured);
 
 const seasonalSpecials = [
   {
@@ -57,6 +57,7 @@ function FadeInSection({ children, delay = 0 }: { children: React.ReactNode; del
 }
 
 export default function Home() {
+  const featuredProducts = useShopProducts().products.filter((p) => p.featured);
   return (
     <div className="pt-16 md:pt-20">
       {/* Hero */}

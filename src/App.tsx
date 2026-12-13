@@ -14,6 +14,7 @@ import About from './pages/About';
 import Contact from './pages/Contact';
 import Checkout from './pages/Checkout';
 import NotFound from './pages/NotFound';
+import Admin from './pages/Admin';
 import { useThemeStore } from './store/cartStore';
 
 function ThemeInitializer() {
@@ -69,6 +70,7 @@ function AppLayout() {
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/checkout" element={<Checkout />} />
+            <Route path="/admin" element={<Admin />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </main>

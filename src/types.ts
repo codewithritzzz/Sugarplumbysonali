@@ -49,6 +49,12 @@ export interface Product {
   product_images?: ProductImage[];
   product_variants?: ProductVariant[];
   categories?: { name: string; slug: string } | null;
+  // display fields filled in by useShopProducts
+  price: number;
+  image: string;
+  sizes: { label: string; multiplier: number }[];
+  category: string;
+  featured: boolean;
 }
 
 export interface GalleryImage {
