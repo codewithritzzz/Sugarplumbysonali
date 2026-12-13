@@ -1,3 +1,4 @@
+import { HeartButton } from './Wishlist';
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ChevronDown, ShoppingCart } from 'lucide-react';
@@ -76,7 +77,7 @@ export default function ProductDetailModal({ product, onClose }: ProductDetailMo
           <div className="p-6 flex flex-col gap-5">
             <div>
               <h2 className="font-playfair text-2xl font-bold text-dark-900 dark:text-cream-100">
-                {product.name}
+                {product.name} <HeartButton id={product.id} />
               </h2>
               <p className="text-sm text-dark-600 dark:text-cream-400 mt-2 leading-relaxed">
                 {product.description}

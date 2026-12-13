@@ -1,29 +1,14 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Heart } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { supabase } from '../lib/supabase';
 import { useShopProducts } from '../hooks/useShopProducts';
-
-function useWishlist() {
-  const client = useQueryClient();
-  const { data: ids = [] } = useQuery({
-    queryKey: ['wishlist'],
-    queryFn: async () => ((await supabase.from('wishlist').select('product_id')).data ?? []).map((r) => r.product_id as string),
-  });
-  async function toggle(id: string) {
-    const { data } = await supabase.auth.getSession();
-    if (!data.session) return toast('Sign in to save favourites.');
-    const table = supabase.from('wishlist');
-    const { error } = await (ids.includes(id) ? table.delete().eq('product_id', id) : table.insert({ product_id: id }));
-    if (error) toast.error(error.message);
-    client.invalidateQueries({ queryKey: ['wishlist'] });
-  }
-  return { ids, toggle };
-}
+import { useCartStore } from '../store/cartStore';
+import { useWishlistStore } from '../store/wishlistStore';
+import type { Product } from '../types';
 
 export function HeartButton({ id }: { id: string }) {
-  const { ids, toggle } = useWishlist();
+  const { ids, toggle } = useWishlistStore();
   return (
     <button type="button" aria-label="Wishlist" aria-pressed={ids.includes(id)} className="text-gold-500 p-1"
       onClick={(e) => { e.stopPropagation(); toggle(id); }}>
@@ -32,20 +17,40 @@ export function HeartButton({ id }: { id: string }) {
   );
 }
 
+function Row({ p }: { p: Product }) {
+  const [size, setSize] = useState(p.sizes[0].label);
+  const [flavor, setFlavor] = useState(p.flavors[0]);
+  const { addItem, openCart } = useCartStore();
+  const toggle = useWishlistStore((s) => s.toggle);
+  const price = Math.round(p.price * (p.sizes.find((s) => s.label === size)?.multiplier ?? 1));
+  const select = 'rounded border p-1 text-gray-900';
+  return (
+    <div className="flex flex-wrap items-center gap-3 border-b py-3">
+      <img src={p.image} alt="" className="w-16 h-16 rounded-lg object-cover" />
+      <span className="flex-1">{p.name}, ₹{price}{p.is_sold_out && ' (sold out)'}</span>
+      <select aria-label="Size" value={size} onChange={(e) => setSize(e.target.value)} className={select}>{p.sizes.map((s) => <option key={s.label}>{s.label}</option>)}</select>
+      <select aria-label="Flavour" value={flavor} onChange={(e) => setFlavor(e.target.value)} className={select}>{p.flavors.map((f) => <option key={f}>{f}</option>)}</select>
+      <button disabled={p.is_sold_out} className="rounded-full bg-gold-500 text-dark-900 font-bold px-4 py-1 disabled:opacity-50"
+        onClick={() => { addItem(p, { flavor, size, price }); toggle(p.id); openCart(); }}>Move to cart</button>
+      <HeartButton id={p.id} />
+    </div>
+  );
+}
+
 export default function Wishlist() {
-  const { ids } = useWishlist();
-  const { products } = useShopProducts();
-  const saved = products.filter((p) => ids.includes(p.id));
-  if (!saved.length) return <p>No favourites yet. <Link to="/products" className="underline">Browse cakes</Link></p>;
+  const { ids, toggle } = useWishlistStore();
+  const { products, isLoading, isError } = useShopProducts();
+  if (isLoading) return <p>Loading your wishlist…</p>;
+  if (isError) return <p className="text-red-600">Wishlist didn’t load. Please refresh.</p>;
+  if (!ids.length) return <p>Your wishlist is empty. <Link to="/products" className="underline">Browse cakes</Link></p>;
   return (
     <>
-      {saved.map((p) => (
-        <div key={p.id} className="flex items-center gap-3 border-b py-2">
-          <img src={p.image} alt="" className="w-16 h-16 rounded-lg object-cover" />
-          <Link to="/products" className="flex-1">{p.name}, ₹{p.price}</Link>
-          <HeartButton id={p.id} />
-        </div>
-      ))}
+      {ids.map((id) => {
+        const p = products.find((x) => x.id === id);
+        return p ? <Row key={id} p={p} /> : (
+          <p key={id} className="border-b py-3">This product is no longer available. <button className="underline" onClick={() => { toggle(id).catch(() => toast.error('Try again')); }}>Remove</button></p>
+        );
+      })}
     </>
   );
 }

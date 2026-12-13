@@ -154,6 +154,13 @@ Deno.serve(async (req: Request) => {
         if (variant) {
           unitPrice = variant.price_override ?? Math.round((product.discounted_price ?? product.base_price) * Number(variant.multiplier));
         } else {
+          // "Standard" means the product has no sizes. Any other unknown label is a removed size.
+          if (variantLabel !== "Standard") {
+            return new Response(JSON.stringify({ error: `${product.name} is no longer available in ${variantLabel}` }), {
+              status: 400,
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+          }
           variantLabel = "";
         }
       }

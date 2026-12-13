@@ -136,6 +136,7 @@ export default function CartSidebar() {
                     ₹{cartTotal.toLocaleString()}
                   </span>
                 </div>
+                <Link to="/cart" onClick={closeCart} className="text-center underline">View full cart</Link>
                 <Link
                   to="/checkout"
                   onClick={closeCart}

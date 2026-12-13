@@ -26,7 +26,7 @@ export const useCartStore = create<CartState>()(
       orders: [],
 
       addItem: (product, { flavor, size, message, price }) => {
-        const existingId = `${product.id}-${flavor}-${size}`;
+        const existingId = `${product.id}-${flavor}-${size}-${message ?? ''}`;
         set((state) => {
           const existing = state.items.find((i) => i.id === existingId);
           if (existing) {
