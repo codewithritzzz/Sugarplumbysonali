@@ -112,7 +112,7 @@ export default function Footer() {
       <div className="border-t border-dark-700">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <p className="text-xs text-cream-500 text-center">
-            &copy; {new Date().getFullYear()} Sugar Plum by Sonali. All rights reserved.
+            &copy; {new Date().getFullYear()} Sugar Plum by Sonali. All rights reserved. <Link to="/terms" className="underline">Terms &amp; Conditions</Link>
           </p>
           <p className="text-xs text-cream-600">
             Crafted with love &amp; a generous sprinkle of sugar

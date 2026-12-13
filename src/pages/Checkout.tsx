@@ -342,6 +342,7 @@ export default function Checkout() {
                 {placing ? 'Placing order…' : 'Place Order'}
                 <ChevronRight size={16} />
               </button>
+              <p className="text-xs text-center mt-2 dark:text-cream-300">By placing an order, you agree to our <a href="/terms" target="_blank" rel="noreferrer" className="underline">Terms &amp; Conditions</a>.</p>
             </div>
           </div>
         </div>

@@ -110,7 +110,7 @@ export default function Login() {
         {view === 'signup' && <>
           <p className="text-sm">Password strength: {['Weak', 'Weak', 'Fair', 'Good', 'Strong'][strength]}</p>
           <input name="confirm" type={show ? 'text' : 'password'} required placeholder="Confirm password" aria-label="Confirm password" className={input} />
-          {!admin && <label className="block text-sm"><input type="checkbox" required /> I accept the terms and conditions</label>}
+          {!admin && <label className="block text-sm"><input type="checkbox" required /> I accept the <a href="/terms" target="_blank" rel="noreferrer" className="underline">Terms &amp; Conditions</a></label>}
         </>}
         <button disabled={busy} className="w-full rounded-full bg-gradient-to-r from-gold-500 to-yellow-200 text-dark-900 font-bold py-2 disabled:opacity-50">
           {busy ? 'Please wait…' : { login: 'Secure login', signup: 'Sign up', otp: 'Send code', code: 'Verify', forgot: 'Send reset link' }[view]}

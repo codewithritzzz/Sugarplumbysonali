@@ -16,6 +16,7 @@ import Checkout from './pages/Checkout';
 import NotFound from './pages/NotFound';
 import Admin from './pages/Admin';
 import Login from './pages/Login';
+import Terms from './pages/Terms';
 import Account from './pages/Account';
 import SiteExtras from './components/SiteExtras';
 import { useThemeStore } from './store/cartStore';
@@ -73,6 +74,7 @@ function AppLayout() {
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/checkout" element={<Checkout />} />
+            <Route path="/terms" element={<Terms />} />
             <Route path="/login" element={<Login />} />
             <Route path="/account" element={<Account />} />
             <Route path="/admin" element={<Admin />} />
