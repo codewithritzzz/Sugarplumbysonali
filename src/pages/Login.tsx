@@ -11,8 +11,9 @@ const titles: Record<View, string> = { login: 'Welcome back', signup: 'Create yo
 
 export default function Login() {
   const [admin, setAdmin] = useState(false);
-  const [view, setView] = useState<View>('login');
-  const [email, setEmail] = useState('');
+  const [view, setView] = useState<View>(() => (new URLSearchParams(location.search).has('verify') ? 'code' : 'login'));
+  // The link in the confirmation email is /login?verify=<email>
+  const [email, setEmail] = useState(() => new URLSearchParams(location.search).get('verify') ?? '');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
