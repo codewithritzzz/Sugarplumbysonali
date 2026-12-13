@@ -1,7 +1,7 @@
 import { useContent } from '../hooks/useContent';
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ShoppingCart, Sun, Moon, Menu, X } from 'lucide-react';
+import { ShoppingCart, User, Sun, Moon, Menu, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCartStore, useThemeStore } from '../store/cartStore';
 
@@ -91,6 +91,9 @@ export default function Navbar() {
               )}
             </button>
 
+            <Link to="/admin" aria-label="Admin sign in" title="Admin sign in" className="p-2 rounded-full hover:bg-cream-200 dark:hover:bg-dark-600 transition-colors">
+              <User size={20} className="text-dark-900 dark:text-cream-100" />
+            </Link>
             <button
               onClick={toggleCart}
               aria-label="Open cart"

@@ -12,23 +12,33 @@ const list = (v: FormDataEntryValue | null) => String(v ?? '').split(',').map((s
 
 export default function Admin() {
   const [isAdmin, setIsAdmin] = useState(false);
+  const [signingUp, setSigningUp] = useState(false);
 
   async function check() {
     const { data } = await supabase.auth.getUser();
     if (!data.user) return setIsAdmin(false);
     const { data: row } = await supabase.from('admin_users').select('id').eq('id', data.user.id).maybeSingle();
     setIsAdmin(!!row);
-    if (!row) toast.error('This account does not have admin access.');
+    if (!row) toast('Your account is waiting for the owner to approve admin access.');
   }
   useEffect(() => { check(); }, []);
 
   async function signIn(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const { error } = await supabase.auth.signInWithPassword({
-      email: String(f.get('email')),
-      password: String(f.get('password')),
-    });
+    const credentials = { email: String(f.get('email')), password: String(f.get('password')) };
+    if (signingUp) {
+      const { data, error } = await supabase.auth.signUp({
+        ...credentials,
+        options: { emailRedirectTo: `${window.location.origin}/admin` },
+      });
+      if (error) return toast.error(error.message);
+      await supabase.auth.signOut();
+      setSigningUp(false);
+      toast.success(data.session ? 'Account created. Sign in once it is approved.' : 'Check your email to confirm your account, then sign in.');
+      return;
+    }
+    const { error } = await supabase.auth.signInWithPassword(credentials);
     if (error) toast.error(error.message);
     else check();
   }
@@ -47,8 +57,11 @@ export default function Admin() {
       ) : (
         <form onSubmit={signIn} className="space-y-3">
           <input name="email" type="email" required placeholder="Email" aria-label="Email" className={input} />
-          <input name="password" type="password" required placeholder="Password" aria-label="Password" className={input} />
-          <button className={button}>Sign in</button>
+          <input name="password" type="password" required minLength={signingUp ? 8 : undefined} placeholder="Password" aria-label="Password" className={input} />
+          <button className={button}>{signingUp ? 'Create account' : 'Sign in'}</button>
+          <button type="button" className="block underline" onClick={() => setSigningUp(!signingUp)}>
+            {signingUp ? 'I already have an account' : 'Create an account'}
+          </button>
         </form>
       )}
     </div>
