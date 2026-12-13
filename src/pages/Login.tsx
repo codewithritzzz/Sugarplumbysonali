@@ -115,8 +115,14 @@ export default function Login() {
         <button disabled={busy} className="w-full rounded-full bg-gradient-to-r from-gold-500 to-yellow-200 text-dark-900 font-bold py-2 disabled:opacity-50">
           {busy ? 'Please wait…' : { login: 'Secure login', signup: 'Sign up', otp: 'Send code', code: 'Verify', forgot: 'Send reset link' }[view]}
         </button>
+        {view === 'login' && (
+          <button type="button" onClick={() => setView('signup')}
+            className="w-full rounded-full border-2 border-gold-500 py-2 hover:bg-gold-500 hover:text-dark-900 transition-colors">
+            New user? <span className="font-bold">Sign Up</span>
+          </button>
+        )}
         <div className="text-sm">
-          {view === 'login' ? <>{link('signup', 'Sign up')}{link('forgot', 'Forgot password')}{!admin && link('otp', 'Login with email code')}</> : link('login', 'Back to login')}
+          {view === 'login' ? <>{link('forgot', 'Forgot password')}{!admin && link('otp', 'Login with email code')}</> : link('login', 'Back to login')}
         </div>
       </motion.form>
     </div>

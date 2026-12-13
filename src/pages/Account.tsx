@@ -10,15 +10,18 @@ const button = 'rounded-full bg-gold-500 text-dark-900 font-bold px-5 py-2';
 
 export default function Account() {
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [user, setUser] = useState<{ id: string; email?: string } | null>(null);
+  const [problem, setProblem] = useState('');
   const navigate = useNavigate();
 
   useEffect(() => {
     const load = async () => {
       const { data } = await supabase.auth.getSession();
       if (!data.session) return navigate('/login');
-      const { data: row, error } = await supabase.from('profiles').select('*').eq('id', data.session.user.id).single();
-      if (error) toast.error(error.message);
-      else setProfile(row);
+      const { data: row, error } = await supabase.from('profiles').select('*').eq('id', data.session.user.id).maybeSingle();
+      setUser(data.session.user);
+      if (error) setProblem(error.message);
+      else setProfile(row ?? { id: data.session.user.id, full_name: '', phone: '', designation: '', avatar_url: '' });
     };
     load();
   }, [navigate]);
@@ -35,7 +38,7 @@ export default function Account() {
       avatar_url = supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
     }
     const next = { ...profile!, full_name: String(f.get('full_name')), phone: String(f.get('phone')), designation: String(f.get('designation')), avatar_url };
-    const { error } = await supabase.from('profiles').update(next).eq('id', next.id);
+    const { error } = await supabase.from('profiles').upsert(next);
     if (error) return toast.error(error.message);
     setProfile(next);
     toast.success('Profile saved');
@@ -53,6 +56,9 @@ export default function Account() {
   return (
     <div className="min-h-screen pt-24 pb-16 px-4 max-w-md mx-auto space-y-6 dark:text-cream-100">
       <h1 className="font-playfair text-3xl">My profile</h1>
+      {user && <p>Signed in as {user.email}</p>}
+      {problem && <p className="text-red-600">Profile details didn’t load: {problem}</p>}
+      <Link to="/products" className="underline block">Browse our cakes</Link>
       {profile && (
         <form id="profile" onSubmit={save} className="space-y-3">
           {profile.avatar_url && <img src={profile.avatar_url} alt="" className="w-20 h-20 rounded-full object-cover" />}
@@ -63,7 +69,7 @@ export default function Account() {
           <button className={button}>Save profile</button>
         </form>
       )}
-      {profile && <MyOrders userId={profile.id} />}
+      {user && <MyOrders userId={user.id} />}
       <form id="password" onSubmit={changePassword} className="space-y-3">
         <input name="password" type="password" required minLength={8} placeholder="New password" aria-label="New password" className={input} />
         <button className={button}>Change password</button>
