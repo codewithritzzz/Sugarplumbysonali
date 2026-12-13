@@ -170,6 +170,8 @@ export default function ProductDetailModal({ product, onClose }: ProductDetailMo
                 </span>
                 <button
                   onClick={handleAdd}
+                  disabled={product.is_sold_out}
+                  title={product.is_sold_out ? 'Sold out' : undefined}
                   className="flex items-center gap-2 bg-gold-500 hover:bg-gold-600 text-dark-900 font-semibold px-5 py-3 rounded-lg transition-colors duration-200"
                 >
                   <ShoppingCart size={16} />

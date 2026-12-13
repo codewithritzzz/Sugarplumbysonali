@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useCartStore } from '../store/cartStore';
 import type { Order } from '../types';
+import { supabase } from '../lib/supabase';
 
 type PaymentMethod = 'upi' | 'card' | 'cod';
 
@@ -16,6 +17,7 @@ export default function Checkout() {
   const [deliveryType, setDeliveryType] = useState<'delivery' | 'pickup'>('delivery');
   const [payment, setPayment] = useState<PaymentMethod>('upi');
   const [orderNum, setOrderNum] = useState('');
+  const [placing, setPlacing] = useState(false);
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -25,7 +27,7 @@ export default function Checkout() {
     time: '',
   });
 
-  const handlePlaceOrder = () => {
+  const handlePlaceOrder = async () => {
     if (!form.name || !form.email || !form.phone) {
       toast.error('Please fill in all required fields.');
       return;
@@ -35,7 +37,30 @@ export default function Checkout() {
       return;
     }
 
-    const num = `SP${Date.now().toString().slice(-6)}`;
+    setPlacing(true);
+    const { data, error } = await supabase.functions.invoke('create-order', {
+      body: {
+        customerName: form.name,
+        customerEmail: form.email,
+        customerPhone: form.phone,
+        deliveryAddress: form.address,
+        deliveryType,
+        scheduledDate: form.date,
+        scheduledTime: form.time,
+        paymentMethod: payment,
+        items: items.map((i) => ({ productId: i.product.id, variantLabel: i.selectedSize, quantity: i.quantity })),
+        customization: {
+          items: items.map((i) => ({ name: i.product.name, flavor: i.selectedFlavor, message: i.message })),
+        },
+      },
+    });
+    setPlacing(false);
+    if (error || !data?.orderNumber) {
+      const detail = await error?.context?.json?.().catch(() => null);
+      toast.error(detail?.error ?? 'We could not place your order. Please try again.');
+      return;
+    }
+    const num: string = data.orderNumber;
     setOrderNum(num);
 
     const order: Order = {
@@ -310,9 +335,10 @@ export default function Checkout() {
 
               <button
                 onClick={handlePlaceOrder}
+                disabled={placing}
                 className="w-full flex items-center justify-center gap-2 bg-gold-500 hover:bg-gold-600 text-dark-900 font-semibold py-4 rounded-xl transition-all duration-200 active:scale-95 text-sm"
               >
-                Place Order
+                {placing ? 'Placing order…' : 'Place Order'}
                 <ChevronRight size={16} />
               </button>
             </div>

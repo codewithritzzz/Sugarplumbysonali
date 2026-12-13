@@ -59,6 +59,7 @@ export default function ProductCard({ product }: ProductCardProps) {
         <div className="p-4 flex flex-col gap-2">
           <h3 className="font-playfair text-base font-semibold text-dark-900 dark:text-cream-100 line-clamp-1">
             {product.name}
+            {product.is_sold_out && ' (sold out)'}
           </h3>
           <p className="text-xs text-dark-600 dark:text-cream-400 line-clamp-2 leading-relaxed">
             {product.description}
@@ -76,6 +77,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             </span>
             <button
               onClick={handleQuickAdd}
+              disabled={product.is_sold_out}
               aria-label="Add to cart"
               className="flex items-center gap-1.5 bg-gold-500 hover:bg-gold-600 text-dark-900 text-xs font-semibold px-3 py-2 rounded-lg transition-all duration-200 active:scale-95"
             >

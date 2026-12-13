@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { supabase } from '../lib/supabase';
 import { useCategories, useProducts } from '../hooks/usePublicData';
@@ -36,7 +36,10 @@ export default function Admin() {
     <div className="pt-24 pb-16 px-4 max-w-2xl mx-auto min-h-screen dark:text-cream-200">
       <h1 className="font-playfair text-3xl mb-6">Manage products</h1>
       {isAdmin ? (
-        <Manager onSignOut={async () => { await supabase.auth.signOut(); setIsAdmin(false); }} />
+        <>
+          <Manager onSignOut={async () => { await supabase.auth.signOut(); setIsAdmin(false); }} />
+          <Orders />
+        </>
       ) : (
         <form onSubmit={signIn} className="space-y-3">
           <input name="email" type="email" required placeholder="Email" aria-label="Email" className={input} />
@@ -74,6 +77,7 @@ function Manager({ onSignOut }: { onSignOut: () => void }) {
         badge: String(f.get('badge')).trim() || null,
         is_featured: f.has('featured'),
         is_active: f.has('active'),
+        is_sold_out: f.has('soldout'),
       };
       const query = p
         ? supabase.from('products').update(row).eq('id', p.id)
@@ -139,6 +143,7 @@ function Manager({ onSignOut }: { onSignOut: () => void }) {
         </label>
         <label className="block"><input name="featured" type="checkbox" defaultChecked={p?.is_featured} /> Show on home page</label>
         <label className="block"><input name="active" type="checkbox" defaultChecked={p?.is_active ?? true} /> Visible in shop</label>
+        <label className="block"><input name="soldout" type="checkbox" defaultChecked={p?.is_sold_out} /> Sold out</label>
         <button className={button} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
         <button type="button" className="ml-4 underline" onClick={() => setEditing(null)}>Cancel</button>
       </form>
@@ -159,5 +164,51 @@ function Manager({ onSignOut }: { onSignOut: () => void }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+const statuses = ['pending', 'confirmed', 'preparing', 'ready', 'out_for_delivery', 'completed', 'cancelled'];
+
+function Orders() {
+  const { data: orders = [], error, refetch } = useQuery({
+    queryKey: ['orders'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('orders').select('*, order_items(*)').order('created_at', { ascending: false }).limit(50);
+      if (error) throw error;
+      return data;
+    },
+    refetchInterval: 60000,
+  });
+
+  async function setStatus(id: string, status: string) {
+    const { error } = await supabase.from('orders').update({ status }).eq('id', id);
+    if (error) toast.error(error.message);
+    refetch();
+  }
+
+  return (
+    <section className="mt-10">
+      <h2 className="font-playfair text-2xl mb-3">Latest orders</h2>
+      {error && <p className="text-red-600">Orders didn’t load: {error.message}</p>}
+      {!error && !orders.length && <p>No orders yet.</p>}
+      {orders.map((o) => (
+        <article key={o.id} className="border-b py-3 space-y-1">
+          <p className="font-bold">{o.order_number}: {o.customer_name}, ₹{o.total}</p>
+          <p>{o.customer_phone}, {o.delivery_type} {o.scheduled_date} {o.scheduled_time}</p>
+          <p>{o.delivery_address}</p>
+          <ul>
+            {o.order_items.map((i: { id: string; quantity: number; product_name: string; variant_label: string }) => (
+              <li key={i.id}>{i.quantity} × {i.product_name} {i.variant_label}</li>
+            ))}
+          </ul>
+          {o.customization?.items?.map((c: { name: string; flavor: string; message?: string }, n: number) => (
+            <p key={n} className="text-sm">{c.name}: {c.flavor}{c.message && `, message “${c.message}”`}</p>
+          ))}
+          <select aria-label="Order status" value={o.status} onChange={(e) => setStatus(o.id, e.target.value)} className={input}>
+            {statuses.map((s) => <option key={s}>{s}</option>)}
+          </select>
+        </article>
+      ))}
+    </section>
   );
 }
