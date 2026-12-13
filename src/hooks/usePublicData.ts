@@ -127,7 +127,7 @@ export function useSiteSettings<T>(key: string, fallback: T) {
       if (error) throw error;
       return (data?.value as T) ?? fallback;
     },
-    placeholderData: fallback,
+    placeholderData: fallback as any,
   });
 }
 

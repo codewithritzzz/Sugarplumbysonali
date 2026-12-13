@@ -1,11 +1,11 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { CartItem, Product, Order } from '../types';
+import type { CartItem, Product, LocalOrder } from '../types';
 
 interface CartState {
   items: CartItem[];
   isOpen: boolean;
-  orders: Order[];
+  orders: LocalOrder[];
   addItem: (product: Product, options: { flavor: string; size: string; message?: string; price: number }) => void;
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
@@ -13,7 +13,7 @@ interface CartState {
   toggleCart: () => void;
   openCart: () => void;
   closeCart: () => void;
-  addOrder: (order: Order) => void;
+  addOrder: (order: LocalOrder) => void;
   total: () => number;
   itemCount: () => number;
 }

@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { useCartStore } from '../store/cartStore';
 
 export default function CartSidebar() {
-  const { isOpen, closeCart, items, removeItem, updateQuantity, total } = useCartStore();
+  const { isOpen, closeCart, items, removeItem, updateQuantity } = useCartStore();
   const cartTotal = useCartStore((s) => s.total());
 
   return (

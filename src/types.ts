@@ -245,3 +245,25 @@ export interface BrandingSettings {
   tagline: string;
   footerDescription: string;
 }
+
+export interface CartItem {
+  id: string;
+  product: Product;
+  quantity: number;
+  selectedFlavor: string;
+  selectedSize: string;
+  message?: string;
+  price: number;
+}
+
+export interface LocalOrder {
+  id: string;
+  items: CartItem[];
+  customer: { name: string; email: string; phone: string; address: string };
+  deliveryType: 'delivery' | 'pickup';
+  scheduledDate: string;
+  paymentMethod: string;
+  status: string;
+  total: number;
+  createdAt: string;
+}

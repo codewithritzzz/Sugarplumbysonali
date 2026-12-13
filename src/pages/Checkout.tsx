@@ -1,18 +1,19 @@
+import { useBusinessSettings, defaultBusinessSettings } from '../hooks/usePublicData';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check, CreditCard, Smartphone, Banknote, ChevronRight } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useCartStore } from '../store/cartStore';
-import type { Order } from '../types';
+import type { LocalOrder } from '../types';
 import { supabase } from '../lib/supabase';
 
 type PaymentMethod = 'upi' | 'card' | 'cod';
 
 export default function Checkout() {
-  const { items, total, clearCart, addOrder } = useCartStore();
+  const { data: business = defaultBusinessSettings } = useBusinessSettings();
+  const { items, clearCart, addOrder } = useCartStore();
   const cartTotal = useCartStore((s) => s.total());
-  const navigate = useNavigate();
   const [step, setStep] = useState<'details' | 'payment' | 'confirmed'>('details');
   const [deliveryType, setDeliveryType] = useState<'delivery' | 'pickup'>('delivery');
   const [payment, setPayment] = useState<PaymentMethod>('upi');
@@ -63,7 +64,7 @@ export default function Checkout() {
     const num: string = data.orderNumber;
     setOrderNum(num);
 
-    const order: Order = {
+    const order: LocalOrder = {
       id: num,
       items: [...items],
       customer: {
@@ -115,18 +116,18 @@ export default function Checkout() {
             <Check size={32} className="text-green-600" />
           </div>
           <h2 className="font-playfair text-2xl font-bold text-dark-900 dark:text-cream-100 mb-2">
-            Order Confirmed!
+            LocalOrder Confirmed!
           </h2>
           <p className="text-cream-500 mb-2">Thank you for your order.</p>
           <p className="text-sm text-gold-600 font-bold mb-6">
-            Order #{orderNum}
+            LocalOrder #{orderNum}
           </p>
           <p className="text-sm text-dark-600 dark:text-cream-400 mb-8 leading-relaxed">
             We'll prepare your order with love and send you updates on WhatsApp. Expect a
             confirmation call within 2 hours.
           </p>
           <a
-            href={`https://wa.me/919999999999?text=Hi%2C+I+just+placed+order+%23${orderNum}+at+Sugar+Plum.+Please+confirm!`}
+            href={`https://wa.me/${business.whatsappNumber}?text=Hi%2C+I+just+placed+order+%23${orderNum}+at+Sugar+Plum.+Please+confirm!`}
             target="_blank"
             rel="noopener noreferrer"
             className="w-full block bg-green-500 hover:bg-green-600 text-white font-semibold py-3 rounded-xl mb-3 transition-colors"
@@ -289,11 +290,11 @@ export default function Checkout() {
             </div>
           </div>
 
-          {/* Right - Order Summary */}
+          {/* Right - LocalOrder Summary */}
           <div className="lg:col-span-2">
             <div className="bg-white dark:bg-dark-800 rounded-2xl p-6 shadow-md sticky top-24">
               <h2 className="font-playfair text-lg font-semibold text-dark-900 dark:text-cream-100 mb-5">
-                Order Summary
+                LocalOrder Summary
               </h2>
               <div className="flex flex-col gap-3 mb-5">
                 {items.map((item) => (

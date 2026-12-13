@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { supabase } from '../lib/supabase';
-import { useCategories, useGallery, useProducts } from '../hooks/usePublicData';
+import { useCategories, useGallery, useProducts, useBusinessSettings } from '../hooks/usePublicData';
 import type { Product } from '../types';
 
 const input = 'w-full rounded-lg border border-gray-300 bg-white text-gray-900 p-2';
@@ -40,6 +40,7 @@ export default function Admin() {
           <Manager onSignOut={async () => { await supabase.auth.signOut(); setIsAdmin(false); }} />
           <Orders />
           <GalleryManager />
+          <Settings />
         </>
       ) : (
         <form onSubmit={signIn} className="space-y-3">
@@ -225,7 +226,7 @@ function GalleryManager() {
     const file = f.get('photo') as File;
     setBusy(true);
     const path = `${Date.now()}.${file.name.split('.').pop()}`;
-    let { error } = await supabase.storage.from('gallery').upload(path, file);
+    let error: { message: string } | null = (await supabase.storage.from('gallery').upload(path, file)).error;
     if (!error) {
       const src = supabase.storage.from('gallery').getPublicUrl(path).data.publicUrl;
       ({ error } = await supabase.from('gallery').insert({ src, alt_text: String(f.get('alt')), category_slug: String(f.get('category')) }));
@@ -264,5 +265,47 @@ function GalleryManager() {
         ))}
       </div>
     </section>
+  );
+}
+
+function Settings() {
+  // isPlaceholderData: don't show (or save) defaults before the saved values arrive
+  const { data, isPlaceholderData, isError, refetch } = useBusinessSettings();
+
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const value = {
+      ...data,
+      whatsappNumber: String(f.get('whatsappNumber')).replace(/\D/g, ''),
+      deliveryFee: Number(f.get('deliveryFee')),
+      minOrderValue: Number(f.get('minOrderValue')),
+      deliveryEnabled: f.has('deliveryEnabled'),
+      pickupEnabled: f.has('pickupEnabled'),
+    };
+    const { error } = await supabase.from('site_settings').upsert({ key: 'business', value }, { onConflict: 'key' });
+    if (error) return toast.error(error.message);
+    toast.success('Settings saved');
+    refetch();
+  }
+
+  if (isError) return <p className="mt-10 text-red-600">Settings didn’t load. Please refresh.</p>;
+  if (!data || isPlaceholderData) return null;
+  return (
+    <form onSubmit={save} className="mt-10 space-y-3">
+      <h2 className="font-playfair text-2xl">Shop settings</h2>
+      <label className="block">WhatsApp number (with country code)
+        <input name="whatsappNumber" required defaultValue={data.whatsappNumber} className={input} />
+      </label>
+      <label className="block">Delivery fee (₹)
+        <input name="deliveryFee" type="number" min={0} defaultValue={data.deliveryFee} className={input} />
+      </label>
+      <label className="block">Minimum order (₹)
+        <input name="minOrderValue" type="number" min={0} defaultValue={data.minOrderValue} className={input} />
+      </label>
+      <label className="block"><input name="deliveryEnabled" type="checkbox" defaultChecked={data.deliveryEnabled} /> Offer delivery</label>
+      <label className="block"><input name="pickupEnabled" type="checkbox" defaultChecked={data.pickupEnabled} /> Offer pickup</label>
+      <button className={button}>Save settings</button>
+    </form>
   );
 }
