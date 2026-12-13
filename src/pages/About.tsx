@@ -32,6 +32,7 @@ const philosophy = [
 ];
 
 export default function About() {
+  const story = useContent('story');
   const founder = useContent('founder');
   return (
     <div className="pt-16 md:pt-20 bg-cream-100 dark:bg-dark-900 min-h-screen">
@@ -41,7 +42,7 @@ export default function About() {
           className="absolute inset-0 bg-cover bg-center"
           style={{
             backgroundImage:
-              'url(https://images.pexels.com/photos/3185747/pexels-photo-3185747.jpeg?auto=compress&cs=tinysrgb&w=1200)',
+              `url(${story.heroImage || 'https://images.pexels.com/photos/3185747/pexels-photo-3185747.jpeg?auto=compress&cs=tinysrgb&w=1200'})`,
           }}
         />
         <div className="absolute inset-0 bg-black/55" />
@@ -78,17 +79,17 @@ export default function About() {
               <h2 className="section-title">Where Every Cake Tells a Story</h2>
               <div className="w-12 h-0.5 bg-gold-500" />
               <p className="text-dark-600 dark:text-cream-400 leading-relaxed">
-                Sugar Plum was born in a home kitchen in 2018 with one simple belief: that every
-                celebration deserves a cake as unique and beautiful as the people at the heart of it.
+                {story.paragraph1 || (<>Sugar Plum was born in a home kitchen in 2018 with one simple belief: that every
+                celebration deserves a cake as unique and beautiful as the people at the heart of it.</>)}
               </p>
               <p className="text-dark-600 dark:text-cream-400 leading-relaxed">
-                What began as weekend baking for friends and family quickly grew into something much
+                {story.paragraph2 || (<>What began as weekend baking for friends and family quickly grew into something much
                 bigger — a brand built on trust, taste, and the kind of artistry you can taste in
-                every crumb.
+                every crumb.</>)}
               </p>
               <p className="text-dark-600 dark:text-cream-400 leading-relaxed">
-                Today, Sugar Plum by Sonali serves hundreds of families across the city, crafting
-                birthday cakes, wedding tiers, and everyday pastries that bring genuine joy.
+                {story.paragraph3 || (<>Today, Sugar Plum by Sonali serves hundreds of families across the city, crafting
+                birthday cakes, wedding tiers, and everyday pastries that bring genuine joy.</>)}
               </p>
             </div>
           </FadeIn>
@@ -107,7 +108,7 @@ export default function About() {
           <FadeIn delay={0.15}>
             <div className="bg-dark-800 rounded-2xl p-8 md:p-10 flex flex-col md:flex-row items-center gap-8 text-left border border-dark-600">
               <img
-                src="/Sonali-photo.jpg"
+                src={story.founderImage || '/Sonali-photo.jpg'}
                 alt="Sonali, Founder"
                 className="w-36 h-36 rounded-full object-cover border-4 border-gold-500 flex-shrink-0"
               />

@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { supabase } from '../lib/supabase';
-import { useCategories, useGallery, useProducts, useBusinessSettings } from '../hooks/usePublicData';
+import { useCategories, useGallery, useGalleryCategories, useProducts, useBusinessSettings } from '../hooks/usePublicData';
 import type { Product } from '../types';
 
 const input = 'w-full rounded-lg border border-gray-300 bg-white text-gray-900 p-2';
@@ -219,6 +219,24 @@ function Orders() {
 
 function GalleryManager() {
   const { data: images = [], refetch } = useGallery();
+  const { data: cats = [], refetch: refetchCats } = useGalleryCategories();
+
+  async function addCategory(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const name = String(new FormData(form).get('name')).trim();
+    const { error } = await supabase.from('gallery_categories').insert({ name, slug: name.toLowerCase().replace(/\s+/g, '-') });
+    if (error) return toast.error(error.message);
+    form.reset();
+    refetchCats();
+  }
+
+  async function removeCategory(id: string) {
+    if (!window.confirm('Remove this category? Its photos stay under All.')) return;
+    const { error } = await supabase.from('gallery_categories').delete().eq('id', id);
+    if (error) toast.error(error.message);
+    refetchCats();
+  }
   const [busy, setBusy] = useState(false);
 
   async function add(e: FormEvent<HTMLFormElement>) {
@@ -254,10 +272,15 @@ function GalleryManager() {
         <input name="photo" type="file" accept="image/*" required aria-label="Photo" />
         <input name="alt" required placeholder="Describe the photo" aria-label="Description" className={input} />
         <select name="category" aria-label="Category" className={input}>
-          {['cakes', 'wedding', 'cupcakes', 'pastries', 'bakery'].map((c) => <option key={c}>{c}</option>)}
+          {cats.filter((c) => c.slug !== 'all').map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}
         </select>
         <button className={button} disabled={busy}>{busy ? 'Uploading…' : 'Add photo'}</button>
       </form>
+      <form onSubmit={addCategory} className="flex gap-2">
+        <input name="name" required placeholder="New category" aria-label="New category" className={input} />
+        <button className={button}>Add</button>
+      </form>
+      <p>{cats.filter((c) => c.slug !== 'all').map((c) => <button key={c.id} className="mr-3 underline" onClick={() => removeCategory(c.id)}>Remove {c.name}</button>)}</p>
       <div className="grid grid-cols-3 gap-3">
         {images.map((i) => (
           <figure key={i.id}>

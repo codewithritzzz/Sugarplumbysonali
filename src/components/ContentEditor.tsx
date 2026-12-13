@@ -9,7 +9,12 @@ const sections: Record<Section, [string, string]> = {
   hero: ['Home page heading', '/'],
   founder: ['Founder details', '/about'],
   contact: ['Contact and social links', '/contact'],
-  seo: ['Search title and description', '/'],
+  seo: ['Page search titles and descriptions', '/'],
+  branding: ['Logo, favicon and footer', '/'],
+  story: ['About page story and photos', '/about'],
+  seasonal: ['Seasonal offers', '/'],
+  reviews: ['Testimonials', '/'],
+  layout: ['Show or hide home sections', '/'],
 };
 
 export default function ContentEditor() {
@@ -30,6 +35,15 @@ export default function ContentEditor() {
     return () => { current = false; };
   }, [section]);
 
+  async function upload(key: string, file?: File) {
+    if (!file) return;
+    const path = `${Date.now()}.${file.name.split('.').pop()}`;
+    const { error } = await supabase.storage.from('banners').upload(path, file);
+    if (error) return toast.error(error.message);
+    const url = supabase.storage.from('banners').getPublicUrl(path).data.publicUrl;
+    setContent((c) => c && { ...c, [key]: url });
+  }
+
   async function save(publish: boolean) {
     let { error } = await supabase.from('content_drafts').upsert({ section, content });
     if (!error && publish) {
@@ -49,7 +63,12 @@ export default function ContentEditor() {
       </select>
       {content && Object.keys(contentDefaults[section]).map((key) => (
         <label key={key} className="block capitalize">{key}
-          <textarea rows={2} className={input} value={String(content[key])} onChange={(e) => setContent({ ...content, [key]: e.target.value })} />
+          {typeof content[key] === 'boolean' ? (
+            <input type="checkbox" className="ml-2" checked={Boolean(content[key])} onChange={(e) => setContent({ ...content, [key]: e.target.checked })} />
+          ) : (
+            <textarea rows={2} className={input} placeholder="Blank keeps the current one" value={String(content[key])} onChange={(e) => setContent({ ...content, [key]: e.target.value })} />
+          )}
+          {/image|logo|favicon/i.test(key) && <input type="file" accept="image/*" onChange={(e) => upload(key, e.target.files?.[0])} />}
         </label>
       ))}
       {content && section === 'announcement' && (

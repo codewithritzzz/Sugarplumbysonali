@@ -12,6 +12,7 @@ const quickLinks = [
 ];
 
 export default function Footer() {
+  const branding = useContent('branding');
   const contact = useContent('contact');
   return (
     <footer className="bg-dark-900 text-cream-200 pt-16 pb-0">
@@ -21,7 +22,7 @@ export default function Footer() {
           <div className="flex flex-col gap-4">
             <div className="flex items-center gap-3">
               <img
-                src="/sugarplumlogo.jpeg"
+                src={branding.logo || '/sugarplumlogo.jpeg'}
                 alt="Sugar Plum Logo"
                 className="w-14 h-14 rounded-full object-cover border-2 border-gold-500"
               />
@@ -35,8 +36,8 @@ export default function Footer() {
               </div>
             </div>
             <p className="text-sm text-cream-400 leading-relaxed max-w-xs">
-              Artisan cakes and pastries crafted with love, baked to perfection — bringing a touch of
-              sweetness to your most cherished moments.
+              {branding.footerText || (<>Artisan cakes and pastries crafted with love, baked to perfection — bringing a touch of
+              sweetness to your most cherished moments.</>)}
             </p>
             <div className="flex gap-3 mt-2">
               <a

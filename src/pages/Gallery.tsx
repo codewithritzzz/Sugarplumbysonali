@@ -1,24 +1,16 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useGallery } from '../hooks/usePublicData';
+import { useGallery, useGalleryCategories } from '../hooks/usePublicData';
 import type { GalleryImage } from '../types';
 
-type GalleryCategory = 'all' | 'cakes' | 'wedding' | 'cupcakes' | 'pastries' | 'bakery';
-
-const tabs: { label: string; value: GalleryCategory }[] = [
-  { label: 'All', value: 'all' },
-  { label: 'Cakes', value: 'cakes' },
-  { label: 'Wedding', value: 'wedding' },
-  { label: 'Cupcakes', value: 'cupcakes' },
-  { label: 'Pastries', value: 'pastries' },
-  { label: 'Bakery', value: 'bakery' },
-];
 
 export default function Gallery() {
-  const [activeTab, setActiveTab] = useState<GalleryCategory>('all');
+  const [activeTab, setActiveTab] = useState('all');
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const { data: galleryImages = [] } = useGallery();
+  const { data: cats = [] } = useGalleryCategories();
+  const shownTabs = [{ label: 'All', value: 'all' }, ...cats.filter((c) => c.slug !== 'all').map((c) => ({ label: c.name, value: c.slug }))];
 
   const filtered =
     activeTab === 'all' ? galleryImages : galleryImages.filter((g) => g.category === activeTab);
@@ -61,7 +53,7 @@ export default function Gallery() {
       <div className="sticky top-16 md:top-20 z-40 bg-white dark:bg-dark-800 border-b border-cream-200 dark:border-dark-600 shadow-sm">
         <div className="max-w-7xl mx-auto px-4">
           <div className="flex gap-1 overflow-x-auto no-scrollbar py-3">
-            {tabs.map((tab) => (
+            {shownTabs.map((tab) => (
               <button
                 key={tab.value}
                 onClick={() => setActiveTab(tab.value)}

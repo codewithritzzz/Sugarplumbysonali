@@ -1,3 +1,4 @@
+import { useContent } from '../hooks/useContent';
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ShoppingCart, Sun, Moon, Menu, X } from 'lucide-react';
@@ -14,6 +15,7 @@ const navLinks = [
 ];
 
 export default function Navbar() {
+  const branding = useContent('branding');
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { toggleCart } = useCartStore();
@@ -44,7 +46,7 @@ export default function Navbar() {
           {/* Logo + Brand */}
           <Link to="/" className="flex items-center gap-3 flex-shrink-0">
             <img
-              src="/sugarplumlogo.jpeg"
+              src={branding.logo || '/sugarplumlogo.jpeg'}
               alt="Sugar Plum Logo"
               className="w-10 h-10 md:w-12 md:h-12 rounded-full object-cover border-2 border-gold-500"
             />
