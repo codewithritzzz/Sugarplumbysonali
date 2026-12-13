@@ -32,6 +32,16 @@ export default function MyOrders({ userId }: { userId: string }) {
     refetch();
   }
 
+  function printSummary(o: { order_number: string; created_at: string; total: number; status: string; order_items: { quantity: number; product_name: string; variant_label: string }[] }) {
+    const win = window.open('', '_blank');
+    if (!win) return toast.error('Allow pop-ups to print the summary.');
+    const pre = win.document.createElement('pre');
+    pre.textContent = [`Sugar Plum by Sonali`, `Order ${o.order_number}`, new Date(o.created_at).toLocaleDateString('en-IN'), '',
+      ...o.order_items.map((i) => `${i.quantity} x ${i.product_name} ${i.variant_label}`), '', `Total: Rs ${o.total}`, `Status: ${o.status}`].join('\n');
+    win.document.body.append(pre);
+    win.print();
+  }
+
   const { data: orders, error, refetch } = useQuery({
     queryKey: ['my-orders', userId],
     queryFn: async () => {
@@ -53,13 +63,15 @@ export default function MyOrders({ userId }: { userId: string }) {
       {orders?.map((o) => (
         <article key={o.id} className="border-b py-3">
           <p className="font-bold">{o.order_number}: ₹{o.total}</p>
+          <p className="text-sm">{new Date(o.created_at).toLocaleDateString('en-IN')}, payment: {o.payment_status ?? 'pending'} ({o.payment_method})</p>
           <p className="capitalize">Status: {o.status.replace(/_/g, ' ')}</p>
           <ul className="text-sm">
             {o.order_items.map((i: { id: string; quantity: number; product_name: string; variant_label: string }) => (
-              <li key={i.id}>{i.quantity} × {i.product_name} {i.variant_label}</li>
+              <li key={i.id} className="flex items-center gap-2"><img src={products.find((p) => p.id === (i as { product_id?: string }).product_id)?.image ?? '/sugarplumlogo.jpeg'} alt="" className="w-10 h-10 rounded object-cover" />{i.quantity} × {i.product_name} {i.variant_label}</li>
             ))}
           </ul>
           <button className="underline mr-4" onClick={() => reorder(o)}>Order again</button>
+          <button className="underline mr-4" onClick={() => printSummary(o)}>Print or save summary</button>
           {['pending', 'confirmed'].includes(o.status) && (
             <button className="underline text-red-600" onClick={() => cancel(o.id)}>Cancel order</button>
           )}

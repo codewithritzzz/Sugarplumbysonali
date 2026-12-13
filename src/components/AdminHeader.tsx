@@ -39,8 +39,8 @@ export default function AdminHeader() {
         <details className="relative">
           <summary className="cursor-pointer underline">Account</summary>
           <nav className="absolute right-0 z-20 w-44 rounded-lg border bg-white text-gray-900 shadow-lg p-3 space-y-2">
-            <Link to="/account#profile" className="block">My profile and edit</Link>
-            <Link to="/account#password" className="block">Change password</Link>
+            <Link to="/account/profile" className="block">My profile and edit</Link>
+            <Link to="/account/settings" className="block">Change password</Link>
             <button className="block" onClick={async () => { await supabase.auth.signOut(); window.location.assign('/login'); }}>Logout</button>
           </nav>
         </details>

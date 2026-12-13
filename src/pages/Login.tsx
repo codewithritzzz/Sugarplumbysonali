@@ -87,7 +87,7 @@ export default function Login() {
       } else if (view === 'verified') {
         setView('login');
       } else {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/account` });
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/account/settings` });
         if (error) throw error;
         toast.success('If that account exists, a reset link is on its way.');
       }

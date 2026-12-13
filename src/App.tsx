@@ -76,7 +76,7 @@ function AppLayout() {
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/login" element={<Login />} />
-            <Route path="/account" element={<Account />} />
+            <Route path="/account/:tab?" element={<Account />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

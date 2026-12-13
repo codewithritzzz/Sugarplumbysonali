@@ -1,3 +1,4 @@
+import { HeartButton } from './Wishlist';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ShoppingCart, Eye } from 'lucide-react';
@@ -58,7 +59,7 @@ export default function ProductCard({ product }: ProductCardProps) {
         {/* Body */}
         <div className="p-4 flex flex-col gap-2">
           <h3 className="font-playfair text-base font-semibold text-dark-900 dark:text-cream-100 line-clamp-1">
-            {product.name}
+            {product.name} <HeartButton id={product.id} />
             {product.is_sold_out && ' (sold out)'}
           </h3>
           <p className="text-xs text-dark-600 dark:text-cream-400 line-clamp-2 leading-relaxed">

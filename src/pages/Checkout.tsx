@@ -1,3 +1,4 @@
+import Addresses from '../components/Addresses';
 import { useEffect } from 'react';
 import { useBusinessSettings, defaultBusinessSettings } from '../hooks/usePublicData';
 import { useState } from 'react';
@@ -36,12 +37,16 @@ export default function Checkout() {
       const user = data.session?.user;
       if (!user) return;
       const { data: saved } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+      const { data: d } = await supabase.from('addresses').select('*').eq('user_id', user.id).eq('is_default', true).maybeSingle();
+      const defaultLine = d
+        ? [d.recipient, d.phone, d.house, d.building, d.street, d.landmark, d.city, d.state, d.pin].filter(Boolean).join(', ')
+        : saved?.address || '';
       setForm((f) => ({
         ...f,
         name: f.name || saved?.full_name || '',
         email: f.email || user.email || '',
         phone: f.phone || saved?.phone || '',
-        address: f.address || saved?.address || '',
+        address: f.address || defaultLine,
       }));
     })();
   }, []);
@@ -278,6 +283,7 @@ export default function Checkout() {
                     onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
                     className="w-full bg-cream-50 dark:bg-dark-700 border border-cream-300 dark:border-dark-600 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-gold-400 resize-none"
                   />
+                    <Addresses onSelect={(address) => setForm((f) => ({ ...f, address }))} />
                 </div>
               )}
             </div>
