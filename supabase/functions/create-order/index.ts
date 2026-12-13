@@ -289,6 +289,12 @@ Deno.serve(async (req: Request) => {
     const { error: itemsErr } = await supabase.from("order_items").insert(itemsToInsert);
     if (itemsErr) {
       console.error("order_items insert failed", itemsErr);
+      // Don't keep an order with no items
+      await supabase.from("orders").delete().eq("id", order.id);
+      return new Response(JSON.stringify({ error: "We could not place your order. Please try again." }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     return new Response(

@@ -28,6 +28,11 @@ export default function Checkout() {
     time: '',
   });
 
+  // Same rule as the create-order function, so the shown total matches the charged one
+  const freeFrom = Number(business.freeDeliveryThreshold ?? 0);
+  const deliveryFee =
+    deliveryType === 'delivery' && !(freeFrom > 0 && cartTotal >= freeFrom) ? Number(business.deliveryFee ?? 0) : 0;
+
   const handlePlaceOrder = async () => {
     if (!form.name || !form.email || !form.phone) {
       toast.error('Please fill in all required fields.');
@@ -77,7 +82,7 @@ export default function Checkout() {
       scheduledDate: form.date,
       paymentMethod: payment,
       status: 'confirmed',
-      total: cartTotal,
+      total: data.total,
       createdAt: new Date().toISOString(),
     };
 
@@ -326,11 +331,11 @@ export default function Checkout() {
                 </div>
                 <div className="flex justify-between text-sm text-dark-600 dark:text-cream-400">
                   <span>Delivery</span>
-                  <span className="text-green-600">Free</span>
+                  <span>{deliveryFee ? `₹${deliveryFee.toLocaleString()}` : 'Free'}</span>
                 </div>
                 <div className="flex justify-between font-bold text-dark-900 dark:text-cream-100 text-lg border-t border-cream-200 dark:border-dark-600 pt-2 mt-1">
                   <span>Total</span>
-                  <span className="text-gold-600">₹{cartTotal.toLocaleString()}</span>
+                  <span className="text-gold-600">₹{(cartTotal + deliveryFee).toLocaleString()}</span>
                 </div>
               </div>
 
