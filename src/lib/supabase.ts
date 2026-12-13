@@ -14,5 +14,15 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,
+    // "Remember me" off keeps the session only until the tab is closed
+    storage: {
+      getItem: (k: string) => sessionStorage.getItem(k) ?? localStorage.getItem(k),
+      setItem: (k: string, v: string) => {
+        const temporary = localStorage.getItem('sp-remember') === '0';
+        (temporary ? sessionStorage : localStorage).setItem(k, v);
+        (temporary ? localStorage : sessionStorage).removeItem(k);
+      },
+      removeItem: (k: string) => { sessionStorage.removeItem(k); localStorage.removeItem(k); },
+    },
   },
 });

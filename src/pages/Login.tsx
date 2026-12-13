@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Lock, Mail } from 'lucide-react';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { supabase } from '../lib/supabase';
 
 type View = 'login' | 'signup' | 'otp' | 'code' | 'forgot';
-const input = 'w-full rounded-full border border-gray-300 bg-white text-gray-900 px-4 py-2';
+const input = 'w-full rounded-full border border-gray-300 bg-white text-gray-900 px-4 py-2 [&:user-invalid]:border-red-500';
 const titles: Record<View, string> = { login: 'Welcome back', signup: 'Create your account', otp: 'Email me a code', code: 'Enter your code', forgot: 'Reset password' };
 
 export default function Login() {
@@ -16,6 +17,8 @@ export default function Login() {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
+  const from: string = useLocation().state?.from ?? '/account';
+  const [remember, setRemember] = useState(localStorage.getItem('sp-remember') !== '0');
   const strength = [password.length >= 8, /[A-Z]/.test(password), /\d/.test(password), /\W/.test(password)].filter(Boolean).length;
 
   async function finish() {
@@ -23,7 +26,7 @@ export default function Login() {
     const { data } = await supabase.auth.getUser();
     const { data: row } = await supabase.from('admin_users').select('id').eq('id', data.user!.id).maybeSingle();
     if (admin && !row) toast.error('This account has no admin access.');
-    navigate(admin && row ? '/admin' : '/account');
+    navigate(admin && row ? '/admin' : from);
   }
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -31,6 +34,7 @@ export default function Login() {
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
     if (view === 'signup' && password !== f.confirm) return toast.error('Passwords do not match.');
     setBusy(true);
+    localStorage.setItem('sp-remember', remember ? '1' : '0');
     try {
       if (view === 'login') {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -96,10 +100,11 @@ export default function Login() {
           {admin && field('business_name', 'Business name', 'text', 'Sugar Plum by Sonali')}
           {admin && field('designation', 'Designation')}
         </>}
-        {view !== 'code' && <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" aria-label="Email address" className={input} />}
+        {view !== 'code' && <span className="relative block"><Mail size={18} aria-hidden className="absolute left-4 top-3 text-gray-500" /><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" aria-label="Email address" className={`${input} pl-11`} /></span>}
         {view === 'code' && field('code', 'Code from your email')}
         {(view === 'login' || view === 'signup') && <>
-          <input type={show ? 'text' : 'password'} required minLength={view === 'signup' ? 8 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" aria-label="Password" className={input} />
+          <span className="relative block"><Lock size={18} aria-hidden className="absolute left-4 top-3 text-gray-500" /><input type={show ? 'text' : 'password'} required minLength={view === 'signup' ? 8 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" aria-label="Password" className={`${input} pl-11`} /></span>
+          {view === 'login' && <label className="block text-sm"><input type="checkbox" checked={remember} onChange={() => setRemember(!remember)} /> Remember me</label>}
           <label className="block text-sm"><input type="checkbox" checked={show} onChange={() => setShow(!show)} /> Show password</label>
         </>}
         {view === 'signup' && <>

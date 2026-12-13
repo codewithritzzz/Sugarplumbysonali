@@ -91,7 +91,7 @@ export default function Navbar() {
               )}
             </button>
 
-            <Link to="/login" aria-label="Sign in" title="Sign in" className="p-2 rounded-full hover:bg-cream-200 dark:hover:bg-dark-600 transition-colors">
+            <Link to="/login" state={{ from: window.location.pathname === '/login' ? undefined : window.location.pathname }} aria-label="Sign in" title="Sign in" className="p-2 rounded-full hover:bg-cream-200 dark:hover:bg-dark-600 transition-colors">
               <User size={20} className="text-dark-900 dark:text-cream-100" />
             </Link>
             <button

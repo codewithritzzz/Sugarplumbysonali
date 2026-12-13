@@ -36,7 +36,14 @@ export default function AdminHeader() {
           <p className="font-playfair text-2xl">Welcome{me.name && `, ${me.name.split(' ')[0]}`}!</p>
           <p className="text-sm">Here’s what’s happening with your bakery today. Role: {me.role}</p>
         </div>
-        <Link to="/account" className="underline">My profile</Link>
+        <details className="relative">
+          <summary className="cursor-pointer underline">Account</summary>
+          <nav className="absolute right-0 z-20 w-44 rounded-lg border bg-white text-gray-900 shadow-lg p-3 space-y-2">
+            <Link to="/account#profile" className="block">My profile and edit</Link>
+            <Link to="/account#password" className="block">Change password</Link>
+            <button className="block" onClick={async () => { await supabase.auth.signOut(); window.location.assign('/login'); }}>Logout</button>
+          </nav>
+        </details>
       </div>
       {me.role === 'owner' && (
         <form onSubmit={invite} className="flex gap-2">

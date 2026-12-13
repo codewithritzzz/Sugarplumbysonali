@@ -53,7 +53,7 @@ export default function Account() {
     <div className="min-h-screen pt-24 pb-16 px-4 max-w-md mx-auto space-y-6 dark:text-cream-100">
       <h1 className="font-playfair text-3xl">My profile</h1>
       {profile && (
-        <form onSubmit={save} className="space-y-3">
+        <form id="profile" onSubmit={save} className="space-y-3">
           {profile.avatar_url && <img src={profile.avatar_url} alt="" className="w-20 h-20 rounded-full object-cover" />}
           <input name="full_name" required defaultValue={profile.full_name} placeholder="Full name" aria-label="Full name" className={input} />
           <input name="phone" defaultValue={profile.phone} placeholder="Contact number" aria-label="Contact number" className={input} />
@@ -62,7 +62,7 @@ export default function Account() {
           <button className={button}>Save profile</button>
         </form>
       )}
-      <form onSubmit={changePassword} className="space-y-3">
+      <form id="password" onSubmit={changePassword} className="space-y-3">
         <input name="password" type="password" required minLength={8} placeholder="New password" aria-label="New password" className={input} />
         <button className={button}>Change password</button>
       </form>
