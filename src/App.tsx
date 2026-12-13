@@ -18,6 +18,7 @@ import Admin from './pages/Admin';
 import Login from './pages/Login';
 import Terms from './pages/Terms';
 import Cart from './pages/Cart';
+import Payment from './pages/Payment';
 import Wishlist from './components/Wishlist';
 import ShopSync from './components/ShopSync';
 import Account from './pages/Account';
@@ -79,6 +80,7 @@ function AppLayout() {
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/cart" element={<Cart />} />
             <Route path="/wishlist" element={<div className="min-h-screen pt-24 px-4 max-w-2xl mx-auto dark:text-cream-100"><h1 className="font-playfair text-3xl mb-4">Wishlist</h1><Wishlist /></div>} />
+            <Route path="/checkout/payment" element={<Payment />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/login" element={<Login />} />
             <Route path="/account/:tab?" element={<Account />} />

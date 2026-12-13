@@ -104,6 +104,34 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    const fail = (error: string, status = 400) =>
+      new Response(JSON.stringify({ error }), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const done = (result: object) =>
+      new Response(JSON.stringify(result), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    // A retry of an order that already exists returns that order
+    const findOrder = async () =>
+      (await supabase.from("orders").select("order_number, total").eq("request_id", body.requestId).maybeSingle()).data;
+    if (!body.quote) {
+      if (!body.requestId) return fail("Please refresh the page and try again.");
+      const existing = await findOrder();
+      if (existing) return done({ orderNumber: existing.order_number, total: existing.total });
+      if (body.paymentMethod !== "cod" || settings.codEnabled === false) return fail("That payment method is not available.");
+    }
+    if (settings.guestCheckoutEnabled === false) {
+      const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
+      const { data: auth } = await supabase.auth.getUser(token);
+      if (!auth?.user) return fail("Please sign in to check out.", 401);
+    }
+    const pins = String(settings.serviceablePins ?? "").split(",").map((p) => p.trim()).filter(Boolean);
+    if (body.deliveryType === "delivery") {
+      if (!/^[0-9]{6}$/.test(body.pin ?? "")) return fail("Enter a 6-digit PIN code.");
+      if (pins.length && !pins.includes(body.pin)) return fail("Sorry, we don't deliver to that PIN code yet.");
+    }
+    const slots = String(settings.timeSlots || "10:00-13:00, 13:00-16:00, 16:00-19:00").split(",").map((x) => x.trim());
+    const minDate = new Date(Date.now() + 5.5 * 3600e3 + Number(settings.leadDays ?? 1) * 864e5).toISOString().slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(body.scheduledDate ?? "") || body.scheduledDate < minDate) return fail(`Choose a date from ${minDate}.`);
+    if (!slots.includes(body.scheduledTime)) return fail("Choose an available time slot.");
+
     // Validate each item against the live catalogue: availability + server-side price
     let subtotal = 0;
     const lineItems: {
@@ -226,10 +254,6 @@ Deno.serve(async (req: Request) => {
       discount = Math.min(discount, subtotal);
       appliedCoupon = coupon.code;
 
-      await supabase
-        .from("coupons")
-        .update({ used_count: coupon.used_count + 1 })
-        .eq("id", coupon.id);
     }
 
     const deliveryFeeSetting = Number(settings.deliveryFee ?? 0);
@@ -247,7 +271,10 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    const total = Math.max(0, subtotal - discount + deliveryFee);
+    const tax = Math.round(((subtotal - discount) * Number(settings.taxPercent ?? 0)) / 100);
+    const total = Math.max(0, subtotal - discount + deliveryFee + tax);
+    if (body.quote) return done({ subtotal, discount, deliveryFee, tax, total });
+    if (body.expectedTotal !== total) return fail("Prices have changed. Please review your order again.", 409);
 
     // Unique order number
     const orderNumber = `SP-${Date.now().toString(36).toUpperCase()}${Math.floor(Math.random() * 90 + 10)}`;
@@ -269,14 +296,21 @@ Deno.serve(async (req: Request) => {
         discount,
         delivery_fee: deliveryFee,
         total,
+        tax,
+        request_id: body.requestId,
+        notes: String(body.instructions ?? "").slice(0, 500),
         coupon_code: appliedCoupon,
-        payment_method: String(body.paymentMethod ?? "upi"),
+        payment_method: "cod",
         payment_status: "pending",
         status: "pending",
       })
       .select("id, order_number, total")
       .single();
 
+    if (orderErr?.code === "23505") {
+      const existing = await findOrder();
+      if (existing) return done({ orderNumber: existing.order_number, total: existing.total });
+    }
     if (orderErr || !order) {
       return new Response(JSON.stringify({ error: "We could not place your order. Please try again." }), {
         status: 500,
@@ -302,6 +336,12 @@ Deno.serve(async (req: Request) => {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+    // Count the coupon only once the order exists
+    if (appliedCoupon) {
+      const { data: used } = await supabase.from("coupons").select("used_count").eq("code", appliedCoupon).maybeSingle();
+      if (used) await supabase.from("coupons").update({ used_count: used.used_count + 1 }).eq("code", appliedCoupon);
     }
 
     // Email the bakery. A failed alert must never fail the order.

@@ -187,6 +187,8 @@ function Orders() {
           <p className="font-bold">{o.order_number}: {o.customer_name}, ₹{o.total}</p>
           <p>{o.customer_phone}, {o.delivery_type} {o.scheduled_date} {o.scheduled_time}</p>
           <p>{o.delivery_address}</p>
+          {o.notes && <p>Instructions: {o.notes}</p>}
+          <p className="text-sm">Payment: {o.payment_method}, {o.payment_status}</p>
           <ul>
             {o.order_items.map((i: { id: string; quantity: number; product_name: string; variant_label: string }) => (
               <li key={i.id}>{i.quantity} × {i.product_name} {i.variant_label}</li>
@@ -294,6 +296,12 @@ function Settings() {
       minOrderValue: Number(f.get('minOrderValue')),
       deliveryEnabled: f.has('deliveryEnabled'),
       pickupEnabled: f.has('pickupEnabled'),
+      codEnabled: f.has('codEnabled'),
+      guestCheckoutEnabled: f.has('guestCheckoutEnabled'),
+      taxPercent: Number(f.get('taxPercent')),
+      leadDays: Number(f.get('leadDays')),
+      timeSlots: String(f.get('timeSlots')),
+      serviceablePins: String(f.get('serviceablePins')),
     };
     const { error } = await supabase.from('site_settings').upsert({ key: 'business', value }, { onConflict: 'key' });
     if (error) return toast.error(error.message);
@@ -317,6 +325,14 @@ function Settings() {
       </label>
       <label className="block"><input name="deliveryEnabled" type="checkbox" defaultChecked={data.deliveryEnabled} /> Offer delivery</label>
       <label className="block"><input name="pickupEnabled" type="checkbox" defaultChecked={data.pickupEnabled} /> Offer pickup</label>
+      {([['taxPercent', 'Tax (%)', 0], ['leadDays', 'Days of advance booking', 1], ['timeSlots', 'Time slots, comma separated', '10:00-13:00, 13:00-16:00, 16:00-19:00'], ['serviceablePins', 'Delivery PIN codes, comma separated (blank allows all)', '']] as const).map(([key, label, fallback]) => (
+        <label key={key} className="block">{label}
+          <input name={key} defaultValue={String((data as unknown as Record<string, unknown>)[key] ?? fallback)} className={input} />
+        </label>
+      ))}
+      {([['codEnabled', 'Allow cash on delivery or pickup'], ['guestCheckoutEnabled', 'Allow guest checkout']] as const).map(([key, label]) => (
+        <label key={key} className="block"><input name={key} type="checkbox" defaultChecked={(data as unknown as Record<string, unknown>)[key] !== false} /> {label}</label>
+      ))}
       <button className={button}>Save settings</button>
     </form>
   );
