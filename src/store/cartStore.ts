@@ -73,7 +73,7 @@ export const useCartStore = create<CartState>()(
     {
       name: 'sugarplum-cart',
       // Carts saved before products moved to the database have ids that no longer exist
-      version: 1,
+      version: 2,
       migrate: () => ({ items: [], orders: [] }) as unknown as CartState,
       partialize: (state) => ({ items: state.items, orders: state.orders }),
     }

@@ -3,30 +3,39 @@ import toast from 'react-hot-toast';
 import { supabase } from '../lib/supabase';
 import { useCartStore } from '../store/cartStore';
 import { useWishlistStore } from '../store/wishlistStore';
+import { emptyDraft, useCheckoutStore } from '../store/checkoutStore';
+import { useQueryClient } from '@tanstack/react-query';
 import { useShopProducts } from '../hooks/useShopProducts';
 import { mergeItems, revalidate } from '../lib/cartLogic';
 
 export default function ShopSync() {
   const [userId, setUserId] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
+  const [readyFor, setReadyFor] = useState<string | null>(null);
+  const client = useQueryClient();
   const items = useCartStore((s) => s.items);
   const { products, isSuccess } = useShopProducts();
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      setUserId(session?.user.id ?? null);
-      // Don't leave one customer's cart behind for the next person
-      if (event === 'SIGNED_OUT' && useWishlistStore.getState().userId) {
-        setReady(false);
-        useCartStore.setState({ items: [] });
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      const next = session?.user.id ?? null;
+      // If the account that used this browser signs out or changes, remove everything of theirs.
+      // A guest signing in has no owner yet, so their cart is kept and merged.
+      const owner = localStorage.getItem('sp-owner');
+      if (owner && owner !== next) {
+        useCartStore.setState({ items: [], orders: [] });
         useWishlistStore.setState({ ids: [], userId: null });
+        useCheckoutStore.setState(emptyDraft);
+        for (const key of ['addresses', 'my-orders', 'wishlist']) client.removeQueries({ queryKey: [key] });
       }
+      if (next) localStorage.setItem('sp-owner', next);
+      else localStorage.removeItem('sp-owner');
+      setUserId(next);
     });
     return () => data.subscription.unsubscribe();
-  }, []);
+  }, [client]);
 
   useEffect(() => {
-    setReady(false);
+    setReadyFor(null);
     if (!userId) return;
     let current = true;
     (async () => {
@@ -44,19 +53,19 @@ export default function ShopSync() {
       const guest = firstMerge ? state.ids.filter((id) => !remote.includes(id)) : [];
       if (guest.length) await supabase.from('wishlist').upsert(guest.map((product_id) => ({ user_id: userId, product_id })));
       useWishlistStore.setState({ ids: [...remote, ...guest], userId });
-      setReady(true);
+      setReadyFor(userId);
     })();
     return () => { current = false; };
   }, [userId]);
 
   useEffect(() => {
-    if (!ready || !userId) return;
+    if (!userId || readyFor !== userId) return;
     const timer = setTimeout(async () => {
       const { error } = await supabase.from('carts').upsert({ user_id: userId, items, updated_at: new Date().toISOString() });
       if (error) toast.error('Your cart didn’t save.');
     }, 500);
     return () => clearTimeout(timer);
-  }, [items, ready, userId]);
+  }, [items, readyFor, userId]);
 
   useEffect(() => {
     if (!isSuccess) return;
