@@ -1,3 +1,4 @@
+import { supabase } from '../lib/supabase';
 import { useWishlistStore } from '../store/wishlistStore';
 import { useContent } from '../hooks/useContent';
 import { useState, useEffect } from 'react';
@@ -20,6 +21,11 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { toggleCart } = useCartStore();
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => setSignedIn(!!session));
+    return () => data.subscription.unsubscribe();
+  }, []);
   const wishCount = useWishlistStore((s) => s.ids.length);
   const count = useCartStore((s) => s.itemCount());
   const { isDark, toggle } = useThemeStore();
@@ -93,7 +99,7 @@ export default function Navbar() {
               )}
             </button>
 
-            <Link to="/login" state={{ from: window.location.pathname === '/login' ? undefined : window.location.pathname }} aria-label="Sign in" title="Sign in" className="p-2 rounded-full hover:bg-cream-200 dark:hover:bg-dark-600 transition-colors">
+            <Link to={signedIn ? '/account' : '/login'} state={{ from: window.location.pathname === '/login' ? undefined : window.location.pathname }} aria-label={signedIn ? 'My account' : 'Sign in'} title={signedIn ? 'My account' : 'Sign in'} className="p-2 rounded-full hover:bg-cream-200 dark:hover:bg-dark-600 transition-colors">
               <User size={20} className="text-dark-900 dark:text-cream-100" />
             </Link>
             <Link to="/wishlist" aria-label={`Wishlist, ${wishCount} items`} className="relative p-2 text-dark-900 dark:text-cream-100">
