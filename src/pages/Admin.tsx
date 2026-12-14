@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import AdminHeader from '../components/AdminHeader';
 import ContentEditor from '../components/ContentEditor';
@@ -14,6 +15,7 @@ const list = (v: FormDataEntryValue | null) => String(v ?? '').split(',').map((s
 
 export default function Admin() {
   const [isAdmin, setIsAdmin] = useState(false);
+  const [view, setView] = useState('Overview');
   async function check() {
     const { data } = await supabase.auth.getUser();
     if (!data.user) return setIsAdmin(false);
@@ -23,26 +25,85 @@ export default function Admin() {
   }
   useEffect(() => { check(); }, []);
 
+  if (!isAdmin) {
+    return (
+      <div className="admin-glass min-h-screen pt-28 px-4 text-center">
+        <div className="glass max-w-md mx-auto p-8 space-y-3">
+          <h1 className="font-playfair text-2xl">Sugarplum - Admin dashboard</h1>
+          <p><Link to="/login" className="underline">Sign in as Admin</Link> to manage the shop.</p>
+        </div>
+      </div>
+    );
+  }
+
+  const signOut = async () => { await supabase.auth.signOut(); setIsAdmin(false); };
+  const panels: Record<string, ReactNode> = {
+    Overview: <Overview open={setView} />,
+    Products: <Manager />,
+    Orders: <Orders />,
+    Gallery: <GalleryManager />,
+    Settings: <Settings />,
+    Content: <ContentEditor />,
+  };
+
   return (
-    <div className="pt-24 pb-16 px-4 max-w-2xl mx-auto min-h-screen dark:text-cream-200">
-      <h1 className="font-playfair text-3xl mb-6">Manage products</h1>
-      {isAdmin ? (
-        <>
-          <AdminHeader />
-          <Manager onSignOut={async () => { await supabase.auth.signOut(); setIsAdmin(false); }} />
-          <Orders />
-          <GalleryManager />
-          <Settings />
-          <ContentEditor />
-        </>
-      ) : (
-        <p><Link to="/login" className="underline">Sign in as Admin</Link> to manage the shop.</p>
-      )}
+    <div className="admin-glass min-h-screen pt-24 pb-16 px-4">
+      <div className="max-w-7xl mx-auto">
+        <h1 className="font-playfair text-3xl mb-4">Sugarplum - Admin dashboard</h1>
+        <div className="glass p-5 mb-4"><AdminHeader /></div>
+        <div className="grid gap-4 md:grid-cols-[220px_minmax(0,1fr)] items-start">
+          <nav aria-label="Dashboard sections" className="glass p-2 flex md:flex-col gap-1 overflow-x-auto md:sticky md:top-24">
+            {Object.keys(panels).map((name) => (
+              <button key={name} aria-current={view === name} onClick={() => setView(name)}
+                className={`rounded-xl px-4 py-2.5 text-left whitespace-nowrap ${view === name ? 'bg-gold-500 text-dark-900 font-bold' : 'hover:bg-white/40 dark:hover:bg-white/10'}`}>
+                {name}
+              </button>
+            ))}
+            <button onClick={signOut} className="rounded-xl px-4 py-2.5 text-left whitespace-nowrap text-red-600">Sign out</button>
+          </nav>
+          {/* Panels stay mounted so half-typed forms survive switching sections */}
+          <main className="min-w-0">
+            {Object.entries(panels).map(([name, panel]) => (
+              <div key={name} hidden={view !== name} className={name === 'Overview' ? '' : 'glass panel p-5 sm:p-6'}>{panel}</div>
+            ))}
+          </main>
+        </div>
+      </div>
     </div>
   );
 }
 
-function Manager({ onSignOut }: { onSignOut: () => void }) {
+function Overview({ open }: { open: (view: string) => void }) {
+  const { data: products = [] } = useProducts();
+  const { data: counts } = useQuery({
+    queryKey: ['orders', 'counts'],
+    queryFn: async () => {
+      const count = () => supabase.from('orders').select('id', { count: 'exact', head: true });
+      const [all, pending] = await Promise.all([count(), count().eq('status', 'pending')]);
+      if (all.error || pending.error) throw all.error ?? pending.error;
+      return { all: all.count, pending: pending.count };
+    },
+  });
+  const live = products.filter((p) => !p.is_archived);
+  const cards: [string, number | null | undefined, string][] = [
+    ['Orders', counts?.all, 'Orders'],
+    ['Pending orders', counts?.pending, 'Orders'],
+    ['Products', live.length, 'Products'],
+    ['Sold out', live.filter((p) => p.is_sold_out).length, 'Products'],
+  ];
+  return (
+    <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+      {cards.map(([label, value, target]) => (
+        <button key={label} onClick={() => open(target)} className="glass p-5 text-left hover:-translate-y-0.5 transition-transform">
+          <span className="block text-sm">{label}</span>
+          <span className="block font-playfair text-4xl">{value ?? '–'}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Manager() {
   const { data: products = [] } = useProducts();
   const { data: categories = [] } = useCategories();
   const client = useQueryClient();
@@ -144,8 +205,7 @@ function Manager({ onSignOut }: { onSignOut: () => void }) {
   return (
     <div>
       <button className={button} onClick={() => setEditing('new')}>Add product</button>
-      <button className="ml-4 underline" onClick={onSignOut}>Sign out</button>
-      <ul className="mt-6 divide-y">
+            <ul className="mt-6 divide-y">
         {products.filter((x) => !x.is_archived).map((x) => (
           <li key={x.id} className="py-3 flex gap-4">
             <span className="flex-1">{x.name}{!x.is_active && ' (hidden)'}</span>

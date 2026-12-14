@@ -81,3 +81,32 @@
   break-inside: avoid;
   margin-bottom: 1rem;
 }
+
+/* Admin dashboard glass surfaces */
+.admin-glass {
+  background:
+    radial-gradient(circle at 10% 15%, #F5D6C8 0, transparent 40%),
+    radial-gradient(circle at 90% 25%, rgba(201,168,76,.45) 0, transparent 38%),
+    radial-gradient(circle at 50% 95%, #F5D6C8 0, transparent 45%), #FAF6F0;
+  color: #0A0A0A;
+}
+.dark .admin-glass {
+  background:
+    radial-gradient(circle at 10% 15%, rgba(201,168,76,.28) 0, transparent 40%),
+    radial-gradient(circle at 90% 30%, rgba(245,214,200,.16) 0, transparent 40%), #0A0A0A;
+  color: #FAF6F0;
+}
+.admin-glass .glass {
+  background: rgba(255,255,255,.55);
+  border: 1px solid rgba(255,255,255,.7);
+  border-radius: 1.25rem;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 8px 32px rgba(10,10,10,.08);
+}
+.dark .admin-glass .glass { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.14); }
+.admin-glass .panel section, .admin-glass .panel > form { margin-top: 0; }
+.admin-glass .panel article { border: 1px solid rgba(201,168,76,.4); border-radius: 1rem; padding: 1rem; margin-bottom: .75rem; }
+.admin-glass input:not([type=checkbox]):not([type=radio]):not([type=file]), .admin-glass select, .admin-glass textarea {
+  border-radius: .75rem; border: 1px solid rgba(201,168,76,.5); background: rgba(255,255,255,.85); color: #0A0A0A; padding: .6rem .8rem;
+}
