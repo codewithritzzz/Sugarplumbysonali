@@ -5,10 +5,10 @@ import { supabase } from '../lib/supabase';
 import { useCartStore } from '../store/cartStore';
 import { useCheckoutStore } from '../store/checkoutStore';
 import { useBusinessSettings, defaultBusinessSettings } from '../hooks/usePublicData';
-import { callOrder } from '../lib/order';
+import { quoteOrder } from '../lib/order';
 import Addresses from '../components/Addresses';
 
-const input = 'w-full rounded-lg border border-gray-300 bg-white text-gray-900 p-3';
+const input = 'w-full rounded-xl border border-cream-300 dark:border-dark-600 bg-cream-50 dark:bg-dark-700 p-3 focus:outline-none focus:ring-2 focus:ring-gold-400';
 const button = 'rounded-full bg-gold-500 text-dark-900 font-bold px-6 py-2 disabled:opacity-50';
 const titles = ['Your details', 'Delivery or pickup', 'Address and schedule', 'Review your order'];
 
@@ -18,7 +18,7 @@ export default function Checkout() {
   const [step, setStep] = useState(0);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [code, setCode] = useState(d.coupon);
-  const [quote, setQuote] = useState<Awaited<ReturnType<typeof callOrder>> | null>(null);
+  const [quote, setQuote] = useState<Awaited<ReturnType<typeof quoteOrder>> | null>(null);
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
   const { data: business = defaultBusinessSettings } = useBusinessSettings();
@@ -42,8 +42,9 @@ export default function Checkout() {
   async function review(coupon: string) {
     setBusy(true);
     try {
-      const next = await callOrder({ ...useCheckoutStore.getState(), coupon }, items, { quote: true });
-      d.set({ coupon });
+      const next = await quoteOrder({ ...useCheckoutStore.getState(), coupon }, items, business);
+      if (next.estimate && coupon) toast('Coupons can’t be checked yet, so none has been applied.');
+      d.set({ coupon: next.estimate ? '' : coupon });
       setQuote(next);
       setStep(3);
     } catch (err) {
@@ -69,9 +70,11 @@ export default function Checkout() {
 
   return (
     <div className={wrap}>
-      <p className="text-sm">Step {step + 1} of 5</p>
+      <div role="progressbar" aria-label="Checkout progress" aria-valuenow={step + 1} aria-valuemin={1} aria-valuemax={5} className="flex gap-2">
+        {[0, 1, 2, 3, 4].map((n) => <span key={n} className={`h-1.5 flex-1 rounded-full ${n <= step ? 'bg-gold-500' : 'bg-cream-300 dark:bg-dark-600'}`} />)}
+      </div>
       <h1 className="font-playfair text-3xl">{titles[step]}</h1>
-      <form onSubmit={next} className="space-y-3">
+      <form onSubmit={next} className={step < 3 ? 'space-y-3 rounded-2xl border border-cream-300 dark:border-dark-600 bg-white dark:bg-dark-800 p-5' : ''}>
         {step === 0 && <>{field('name', 'Full name')}{field('email', 'Email', 'email')}{field('phone', 'Contact number', 'tel', '[0-9+ ]{10,15}')}</>}
         {step === 1 && ['delivery', 'pickup'].filter((t) => s[`${t}Enabled`] !== false).map((t) => (
           <label key={t} className="block capitalize"><input type="radio" name="type" required checked={d.type === t} onChange={() => d.set({ type: t })} /> {t}</label>
@@ -99,6 +102,13 @@ export default function Checkout() {
             <p className="flex-1">{i.product.name}<br />{i.selectedSize}, {i.selectedFlavor}{i.message && `, “${i.message}”`}<br />{i.quantity} × ₹{i.price}</p>
           </div>
         ))}
+        <div className="rounded-2xl border border-cream-300 dark:border-dark-600 p-4 text-sm space-y-1">
+          <p className="font-bold capitalize">{d.type} on {new Date(`${d.date}T00:00`).toLocaleDateString('en-IN', { dateStyle: 'medium' })}, {d.slot}</p>
+          <p>{d.name}, {d.phone}</p>
+          {d.type === 'delivery' && <p>{d.address}, {d.pin}</p>}
+          {d.instructions && <p>Note: {d.instructions}</p>}
+          <button className="underline" onClick={() => setStep(2)}>Edit</button>
+        </div>
         <div className="flex gap-2">
           <input className={input} placeholder="Coupon code" aria-label="Coupon code" value={code} onChange={(e) => setCode(e.target.value)} />
           <button className="underline" disabled={busy} onClick={() => review(code.trim())}>Apply</button>
@@ -106,6 +116,7 @@ export default function Checkout() {
         </div>
         <p>Subtotal: ₹{quote.subtotal}<br />Discount: −₹{quote.discount}<br />Delivery: ₹{quote.deliveryFee}<br />Tax: ₹{quote.tax}</p>
         <p className="font-bold text-xl">Payable: ₹{quote.total}</p>
+        {quote.estimate && <p className="text-sm">This is an estimate. The final amount is confirmed when online ordering opens.</p>}
         <label className="block text-sm"><input type="checkbox" checked={d.accepted} onChange={(e) => d.set({ accepted: e.target.checked })} /> I accept the <a href="/terms" target="_blank" rel="noreferrer" className="underline">Terms &amp; Conditions</a></label>
         <button className={button} disabled={!d.accepted || busy} onClick={() => navigate('/checkout/payment')}>Continue to payment</button>
       </>}
